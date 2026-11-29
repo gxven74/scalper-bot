@@ -425,9 +425,9 @@ class PaperTradingBot:
 def main():
     parser = argparse.ArgumentParser(description="Canli Sanal Borsa (Paper Trading) Botu")
     parser.add_argument("--strategy", choices=list(STRATEGIES.keys()), default="supertrend_ema")
-    parser.add_argument("--timeframe", choices=["15m", "1h", "4h"], default="4h")
+    parser.add_argument("--timeframe", choices=["15m", "1h", "4h"], default="1h")
     parser.add_argument("--symbols", nargs="+", default=DEFAULT_SYMBOLS)
-    parser.add_argument("--capital", type=float, default=5000.0, help=f"Baslangic sanal kasa ({QUOTE_CURRENCY})")
+    parser.add_argument("--capital", type=float, default=1000.0, help=f"Baslangic sanal kasa ({QUOTE_CURRENCY})")
     parser.add_argument("--interval", type=int, default=60, help="Kontrol araligi (saniye)")
     parser.add_argument("--db", type=str, default=str(DB_PATH), help="SQLite veritabani yolu")
     parser.add_argument("--once", action="store_true", help="Tek kontrol dongusu calistir ve cik")

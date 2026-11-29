@@ -2,9 +2,8 @@ name: Paper Trading Bot (24/7 Cloud)
 
 on:
   schedule:
-    # Public repoda dakika sinirsiz: yogun saat baslarindan (:00/:30) kacinmak icin
-    # her 15 dakikada bir (:07, :22, :37, :52) calisir
-    - cron: "7,22,37,52 * * * *"
+    # Saatlik sakin dakika (17): GitHub 15dk sik cronlari frenliyor, saatlik cron daha duzenli calisir
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       reset_capital:
@@ -52,9 +51,9 @@ jobs:
           STRATEGY: ${{ github.event.inputs.strategy || 'supertrend_ema' }}
         run: |
           if [ -n "$RESET_CAPITAL" ]; then
-            python paper_trader.py --strategy "$STRATEGY" --reset --capital "$RESET_CAPITAL" --once
+            python paper_trader.py --strategy "$STRATEGY" --timeframe 1h --reset --capital "$RESET_CAPITAL" --once
           else
-            python paper_trader.py --strategy "$STRATEGY" --capital 1000 --once
+            python paper_trader.py --strategy "$STRATEGY" --timeframe 1h --capital 1000 --once
           fi
 
       - name: STATUS.md raporunu guncelle

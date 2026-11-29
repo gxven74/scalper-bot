@@ -25,8 +25,9 @@ def _build_market_radar(session, symbols, timeframe: str, positions: dict):
             prev_close = float(df["close"].iloc[-1])
             chg_4h = ((live_price - prev_close) / prev_close) * 100.0 if prev_close > 0 else 0.0
 
-            # 24 saatlik degisim (6 adet 4h mum oncesi)
-            p24 = float(df["close"].iloc[-7]) if len(df) >= 7 else prev_close
+            # 24 saatlik degisim (zaman dilimine gore geriye donuk mum sayisi)
+            bars_24h = {"15m": 96, "1h": 24, "4h": 6}.get(timeframe, 24)
+            p24 = float(df["close"].iloc[-(bars_24h + 1)]) if len(df) > bars_24h else prev_close
             chg_24h = ((live_price - p24) / p24) * 100.0 if p24 > 0 else 0.0
 
             ema200 = float(row["ema_200"]) if not np.isnan(row["ema_200"]) else None
@@ -49,11 +50,12 @@ def _build_market_radar(session, symbols, timeframe: str, positions: dict):
             else:
                 durum = "Beklemede (Dusus/Yatay)"
 
+            tf_col = "1s Degisim" if timeframe == "1h" else f"{timeframe} Degisim"
             rows.append(
                 {
                     "Parite": sym,
                     f"Anlik ({QUOTE_CURRENCY})": f"{live_price:,.2f}",
-                    "4s Degisim": f"{chg_4h:+.2f}%",
+                    tf_col: f"{chg_4h:+.2f}%",
                     "24s Degisim": f"{yon} {chg_24h:+.2f}%",
                     "RSI": round(rsi_v, 1),
                     "ADX": round(adx_v, 1),
@@ -72,7 +74,7 @@ def build_report(
     fetch_live: bool = True,
     limit: int = 15,
     markdown_out: Optional[Path] = None,
-    timeframe: str = "4h",
+    timeframe: str = "1h",
 ) -> str:
     storage = PaperStorage(db_path=db_path)
     account = storage.get_account()

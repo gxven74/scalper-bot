@@ -13,13 +13,18 @@ EQUITY_CSV_PATH = LOGS_DIR / "equity_curve.csv"
 
 QUOTE_CURRENCY = "TRY"
 
-# Varsayilan pariteler (Binance TRY spot piyasalari)
+# Varsayilan pariteler (Binance 10 likit TRY spot piyasasi, altin PAXG dahil)
 DEFAULT_SYMBOLS: List[str] = [
     "BTC/TRY",
     "ETH/TRY",
     "SOL/TRY",
     "BNB/TRY",
     "XRP/TRY",
+    "LINK/TRY",
+    "DOGE/TRY",
+    "TRX/TRY",
+    "LTC/TRY",
+    "PAXG/TRY",
 ]
 
 # Test edilecek zaman dilimleri
@@ -51,7 +56,7 @@ class PaperBotConfig:
     """Canli sanal (paper trading) bot ayarlari."""
     strategy_name: str = "supertrend_ema"
     symbols: List[str] = field(default_factory=lambda: list(DEFAULT_SYMBOLS))
-    timeframe: str = "4h"
+    timeframe: str = "1h"
     poll_interval_seconds: int = 60
     exchange: ExchangeSimConfig = field(default_factory=ExchangeSimConfig)
     risk: RiskConfig = field(default_factory=RiskConfig)

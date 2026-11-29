@@ -202,7 +202,7 @@ def run_watcher(symbols, timeframe: str, interval: int, sync_git: bool, once: bo
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Canli Konsol Piyasa & Bot Izleyici")
     parser.add_argument("--symbols", nargs="+", default=DEFAULT_SYMBOLS)
-    parser.add_argument("--timeframe", default="4h")
+    parser.add_argument("--timeframe", default="1h")
     parser.add_argument("--interval", type=int, default=10, help="Yenileme suresi (saniye)")
     parser.add_argument("--sync", action="store_true", help="Baslangicta GitHub'dan son kasa durumunu cek")
     parser.add_argument("--once", action="store_true", help="Tek seferlik canli goruntu goster ve cik")
