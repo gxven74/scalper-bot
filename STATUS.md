@@ -9,18 +9,18 @@
 | Zirve Kasa / Anlik DD | 1,000.00 TRY / %0.00                                        |
 | Gunluk Kill-Switch    | Normal                                                      |
 | Max DD Korumasi       | Normal                                                      |
-| Son Guncelleme        | 2026-11-28 23:56:00 UTC                                     |
+| Son Guncelleme        | 2026-11-29 07:06:58 UTC                                     |
 
 
 ## Piyasa Radari (Anlik Inis-Cikis & Sinyal Durumu)
 
 | Parite   | Anlik (TRY)   | 4s Degisim   | 24s Degisim   | RSI   | ADX   | EMA200   | SuperTrend   | Durum                   |
 |----------|---------------|--------------|---------------|-------|-------|----------|--------------|-------------------------|
-| BTC/TRY  | 3,012,784.00  | +0.02%       | ▼ -0.92%      | 42.0  | 18.4  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
-| ETH/TRY  | 83,580.00     | -0.01%       | ▼ -1.46%      | 40.1  | 14.0  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| SOL/TRY  | 3,576.80      | -0.10%       | ▼ -2.13%      | 46.1  | 12.9  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
-| BNB/TRY  | 28,020.00     | +0.29%       | ▼ -0.32%      | 47.0  | 16.3  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
-| XRP/TRY  | 47.68         | +0.13%       | ▼ -1.16%      | 47.4  | 14.6  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| BTC/TRY  | 3,018,862.00  | +0.33%       | ▼ -0.89%      | 41.4  | 19.1  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| ETH/TRY  | 83,692.00     | +0.33%       | ▼ -1.04%      | 39.2  | 13.0  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
+| SOL/TRY  | 3,589.20      | +0.49%       | ▼ -1.35%      | 44.8  | 13.6  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| BNB/TRY  | 28,001.00     | +0.15%       | ▼ -0.65%      | 47.5  | 16.5  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| XRP/TRY  | 47.34         | -0.29%       | ▼ -1.82%      | 46.1  | 14.3  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
 
 
 ## Acik Pozisyonlar
