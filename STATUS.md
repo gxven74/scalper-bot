@@ -3,29 +3,29 @@
 | Metrik                | Deger                                                       |
 |-----------------------|-------------------------------------------------------------|
 | Baslangic Kasa        | 1,000.00 TRY                                                |
-| Guncel Toplam Kasa    | 1,000.00 TRY (+0.00 TRY / +0.00%) (~19.69 USDT, kur: 50.79) |
+| Guncel Toplam Kasa    | 1,000.00 TRY (+0.00 TRY / +0.00%) (~19.68 USDT, kur: 50.81) |
 | Serbest Nakit         | 1,000.00 TRY                                                |
 | Acik Pozisyon Degeri  | 0.00 TRY (0 pozisyon)                                       |
 | Zirve Kasa / Anlik DD | 1,000.00 TRY / %0.00                                        |
 | Gunluk Kill-Switch    | Normal                                                      |
 | Max DD Korumasi       | Normal                                                      |
-| Son Guncelleme        | 2026-12-03 05:06:13 UTC                                     |
+| Son Guncelleme        | 2026-12-04 05:59:55 UTC                                     |
 
 
 ## Piyasa Radari (Anlik Inis-Cikis & Sinyal Durumu)
 
 | Parite   | Anlik (TRY)   | 1s Degisim   | 24s Degisim   | RSI   | ADX   | EMA200   | SuperTrend   | Durum                   |
 |----------|---------------|--------------|---------------|-------|-------|----------|--------------|-------------------------|
-| BTC/TRY  | 2,977,199.00  | -0.19%       | ▼ -2.42%      | 36.3  | 14.0  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| ETH/TRY  | 83,389.00     | -0.32%       | ▼ -1.83%      | 39.9  | 15.6  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| SOL/TRY  | 3,575.00      | -0.34%       | ▼ -3.21%      | 36.6  | 16.8  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| BNB/TRY  | 28,252.00     | -0.27%       | ▼ -1.99%      | 39.1  | 45.6  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| XRP/TRY  | 46.69         | -0.45%       | ▼ -3.01%      | 34.2  | 20.0  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| LINK/TRY | 448.40        | -0.18%       | ▼ -1.67%      | 38.8  | 20.9  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| DOGE/TRY | 2.92          | -0.10%       | ▼ -2.93%      | 33.5  | 19.5  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| TRX/TRY  | 14.77         | -0.03%       | ▲ +0.15%      | 45.2  | 14.9  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
-| LTC/TRY  | 2,090.00      | -0.29%       | ▼ -4.70%      | 27.3  | 29.5  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
-| PAXG/TRY | 185,084.00    | +0.00%       | ▲ +1.30%      | 52.9  | 24.3  | Ustunde  | Yukselis     | Trend Aktif             |
+| BTC/TRY  | 2,619,952.00  | -0.31%       | ▼ -12.16%     | 34.5  | 37.2  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
+| ETH/TRY  | 78,681.00     | -1.77%       | ▼ -5.94%      | 42.5  | 20.8  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| SOL/TRY  | 3,396.60      | -0.97%       | ▼ -5.31%      | 44.7  | 20.6  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| BNB/TRY  | 25,681.00     | -0.38%       | ▼ -9.35%      | 35.1  | 24.3  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
+| XRP/TRY  | 42.37         | -1.00%       | ▼ -9.66%      | 33.6  | 38.4  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
+| LINK/TRY | 430.00        | -0.72%       | ▼ -4.27%      | 43.8  | 22.0  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| DOGE/TRY | 2.81          | -0.78%       | ▼ -3.97%      | 44.7  | 21.5  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| TRX/TRY  | 14.19         | -0.36%       | ▼ -3.92%      | 28.9  | 39.0  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
+| LTC/TRY  | 2,003.00      | -0.45%       | ▼ -4.44%      | 38.6  | 33.3  | Altinda  | Yukselis     | Beklemede (Dusus/Yatay) |
+| PAXG/TRY | 184,697.00    | -0.83%       | ▼ -0.21%      | 39.0  | 29.4  | Altinda  | Dusus        | Beklemede (Dusus/Yatay) |
 
 
 ## Acik Pozisyonlar
