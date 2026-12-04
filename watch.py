@@ -1,13 +1,7 @@
-"""Canli konsol izleyici (salt-okunur).
+"""1x Long + Short canli konsol izleyici (salt-okunur).
 
-Buluttaki 7/24 botla cakismadan 5 TRY paritesinin canli inis-cikisini,
-indikator/sinyal yakinligini ve acik pozisyonlarin anlik PnL durumunu
-eski bottaki gibi konsolda canli akis olarak gosterir.
-
-Kullanim:
-    py watch.py
-    py watch.py --interval 10
-    py watch.py --sync   (acilirken GitHub'dan son kasa durumunu ceker)
+Buluttaki 7/24 botla cakismadan 10 paritenin canli inis-cikisini,
+Long/Short sinyal yakinligini ve acik pozisyonlarin anlik PnL durumunu gosterir.
 """
 
 import argparse
@@ -18,12 +12,12 @@ from datetime import datetime
 
 import numpy as np
 
-from config import DB_PATH, DEFAULT_SYMBOLS, QUOTE_CURRENCY
+from config import DB_PATH, DEFAULT_SYMBOLS, ExchangeSimConfig, QUOTE_CURRENCY
 from data_loader import create_exchange, fetch_latest_closed_ohlcv, fetch_live_price
 from indicators import add_all_indicators
+from paper_trader import calc_position_value
 from storage import PaperStorage
 
-# Windows 10/11 PowerShell ANSI renkleri
 GREEN = "\033[92m"
 RED = "\033[91m"
 YELLOW = "\033[93m"
@@ -57,8 +51,6 @@ def _fetch_24h_stats(session, symbols):
             stats[sym] = {
                 "price": float(d["lastPrice"]),
                 "chg_24h": float(d["priceChangePercent"]),
-                "high_24h": float(d["highPrice"]),
-                "low_24h": float(d["lowPrice"]),
             }
         except Exception:
             pass
@@ -86,17 +78,15 @@ def _fetch_indicators_snapshot(session, symbols, timeframe="4h"):
 def _signal_status(price: float, ind: dict) -> str:
     if not ind or ind.get("ema200") is None:
         return "Veri yok"
-    above_ema = price > ind["ema200"]
+    above = price > ind["ema200"]
     st_bull = ind["st_dir"] == 1
-    adx_ok = ind["adx"] > 18.0
-
-    if above_ema and st_bull and adx_ok:
-        return f"{GREEN}Yukselis Trendi (Aktif){RESET}"
-    if above_ema and not st_bull:
-        return f"{YELLOW}EMA200 ustu | ST donusu bekleniyor{RESET}"
-    if not above_ema and st_bull:
-        return f"{DIM}ST yukari ama EMA200 altinda{RESET}"
-    return f"{RED}Dusus Trendi (Korumada){RESET}"
+    if above and not st_bull:
+        return f"{YELLOW}LONG Sinyaline Yakin{RESET}"
+    if (not above) and st_bull:
+        return f"{YELLOW}SHORT Sinyaline Yakin{RESET}"
+    if above and st_bull:
+        return f"{GREEN}Long Trendi{RESET}"
+    return f"{RED}Short Trendi (Dusus){RESET}"
 
 
 def run_watcher(symbols, timeframe: str, interval: int, sync_git: bool, once: bool = False):
@@ -110,21 +100,21 @@ def run_watcher(symbols, timeframe: str, interval: int, sync_git: bool, once: bo
 
     session = create_exchange()
     storage = PaperStorage(db_path=DB_PATH)
+    ex_cfg = ExchangeSimConfig()
     prev_prices = {}
     ind_cache = {}
     last_ind_refresh = 0.0
 
-    print("=" * 92)
-    print(f"{BOLD}{CYAN}CANLI PIYASA & SANAL BOT IZLEYICI ({QUOTE_CURRENCY} | {timeframe} supertrend_ema){RESET}")
+    print("=" * 98)
+    print(f"{BOLD}{CYAN}1x LONG + SHORT CANLI PIYASA IZLEYICI ({timeframe} supertrend_ls | Kasa: {QUOTE_CURRENCY}){RESET}")
     print(f"{DIM}Salt-okunur izleme modu (bulut botuyla cakismaz). Cikmak icin Ctrl+C.{RESET}")
-    print("=" * 92)
+    print("=" * 98)
 
     try:
         while True:
             now_str = datetime.now().strftime("%H:%M:%S")
             now_ts = time.time()
 
-            # Indikatorleri 5 dakikada bir tazele (4h mumda yeterli, cok hizli)
             if now_ts - last_ind_refresh >= 300 or not ind_cache:
                 ind_cache = _fetch_indicators_snapshot(session, symbols, timeframe=timeframe)
                 last_ind_refresh = now_ts
@@ -138,12 +128,15 @@ def run_watcher(symbols, timeframe: str, interval: int, sync_git: bool, once: bo
             account = storage.get_account()
             positions = storage.get_open_positions()
 
-            print(f"\n{BOLD}[{now_str}] CANLI FIYATLAR & SINYAL RADARI{RESET}" + (f"  {DIM}(USDT/TRY: {usdt_try:.2f}){RESET}" if usdt_try else ""))
-            print("-" * 92)
+            print(
+                f"\n{BOLD}[{now_str}] CANLI FIYATLAR & LONG/SHORT RADARI{RESET}"
+                + (f"  {DIM}(USDT/TRY: {usdt_try:.2f}){RESET}" if usdt_try else "")
+            )
+            print("-" * 98)
 
             for sym in symbols:
                 if sym not in stats:
-                    print(f"  {sym:<9} | Veri alinamadi")
+                    print(f"  {sym:<10} | Veri alinamadi")
                     continue
                 price = stats[sym]["price"]
                 chg24 = stats[sym]["chg_24h"]
@@ -161,31 +154,33 @@ def run_watcher(symbols, timeframe: str, interval: int, sync_git: bool, once: bo
                 ind = ind_cache.get(sym, {})
                 rsi_v = ind.get("rsi", 0.0)
                 adx_v = ind.get("adx", 0.0)
-                st_str = f"{GREEN}AL{RESET}" if ind.get("st_dir") == 1 else f"{RED}SAT{RESET}"
+                st_str = f"{GREEN}UP{RESET}" if ind.get("st_dir") == 1 else f"{RED}DN{RESET}"
                 durum = _signal_status(price, ind)
 
                 if sym in positions:
                     p = positions[sym]
-                    pnl_pct = ((price - p["entry_price"]) / p["entry_price"]) * 100.0
+                    pv, _, _ = calc_position_value(p, price, ex_cfg.funding_rate_8h)
+                    pnl_pct = ((pv - p["notional_usdt"]) / p["notional_usdt"]) * 100.0
                     pnl_col = GREEN if pnl_pct >= 0 else RED
-                    durum = f"{BOLD}{pnl_col}POZISYON ACIK ({pnl_pct:+.2f}%) | SL: {p['stop_loss']:.2f}{RESET}"
+                    durum = f"{BOLD}{pnl_col}{p.get('side','LONG')} ACIK ({pnl_pct:+.2f}%) | SL: {p['stop_loss']:.2f}{RESET}"
 
+                p_fmt = f"{price:>10,.2f}" if price >= 10 else f"{price:>10,.4f}"
                 print(
-                    f"  {tick} {BOLD}{sym:<9}{RESET} {price:>12,.2f} {QUOTE_CURRENCY} "
+                    f"  {tick} {BOLD}{sym:<10}{RESET} ${p_fmt} "
                     f"| 24s: {chg_col}{chg24:+6.2f}%{RESET} "
-                    f"| RSI: {rsi_v:4.1f} | ADX: {adx_v:4.1f} | ST: {st_str:<3} | {durum}"
+                    f"| RSI: {rsi_v:4.1f} | ADX: {adx_v:4.1f} | ST: {st_str} | {durum}"
                 )
 
             if account:
                 pos_val = sum(
-                    p["qty"] * stats.get(s, {}).get("price", p["entry_price"])
+                    calc_position_value(p, stats.get(s, {}).get("price", p["entry_price"]), ex_cfg.funding_rate_8h)[0]
                     for s, p in positions.items()
                 )
                 total_eq = account["cash_usdt"] + pos_val
                 init_cap = account["initial_capital"]
                 net_pct = ((total_eq - init_cap) / init_cap) * 100.0 if init_cap > 0 else 0.0
                 eq_col = GREEN if net_pct >= 0 else RED
-                print("-" * 92)
+                print("-" * 98)
                 print(
                     f"  {BOLD}KASA:{RESET} {eq_col}{total_eq:,.2f} {QUOTE_CURRENCY} ({net_pct:+.2f}%){RESET} "
                     f"| Nakit: {account['cash_usdt']:,.2f} {QUOTE_CURRENCY} "
@@ -200,9 +195,9 @@ def run_watcher(symbols, timeframe: str, interval: int, sync_git: bool, once: bo
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Canli Konsol Piyasa & Bot Izleyici")
+    parser = argparse.ArgumentParser(description="1x Long+Short Canli Konsol Piyasa & Bot Izleyici")
     parser.add_argument("--symbols", nargs="+", default=DEFAULT_SYMBOLS)
-    parser.add_argument("--timeframe", default="1h")
+    parser.add_argument("--timeframe", default="4h")
     parser.add_argument("--interval", type=int, default=10, help="Yenileme suresi (saniye)")
     parser.add_argument("--sync", action="store_true", help="Baslangicta GitHub'dan son kasa durumunu cek")
     parser.add_argument("--once", action="store_true", help="Tek seferlik canli goruntu goster ve cik")

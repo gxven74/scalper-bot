@@ -1,8 +1,4 @@
-"""Sanal borsa (Paper Trading) icin SQLite + CSV kalici veri katmani.
-
-Bot kapansa veya VPS yeniden baslasa bile kasa, acik pozisyonlar,
-gunluk zarar limiti durumu ve islem gecmisi eksiksiz geri yuklenir.
-"""
+"""Sanal borsa (Paper Trading) icin SQLite + CSV kalici veri katmani (1x Long + Short destekli)."""
 
 import csv
 import sqlite3
@@ -31,6 +27,11 @@ class PaperStorage:
         conn.row_factory = sqlite3.Row
         return conn
 
+    def _ensure_column(self, conn: sqlite3.Connection, table: str, col: str, ddl: str) -> None:
+        cols = [r["name"] for r in conn.execute(f"PRAGMA table_info({table})").fetchall()]
+        if col not in cols:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ddl}")
+
     def _init_db(self) -> None:
         with self._connect() as conn:
             conn.executescript(
@@ -49,6 +50,7 @@ class PaperStorage:
 
                 CREATE TABLE IF NOT EXISTS open_positions (
                     symbol TEXT PRIMARY KEY,
+                    side TEXT NOT NULL DEFAULT 'LONG',
                     strategy TEXT NOT NULL,
                     timeframe TEXT NOT NULL,
                     entry_time TEXT NOT NULL,
@@ -72,6 +74,7 @@ class PaperStorage:
                 CREATE TABLE IF NOT EXISTS closed_trades (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     symbol TEXT NOT NULL,
+                    side TEXT NOT NULL DEFAULT 'LONG',
                     strategy TEXT NOT NULL,
                     timeframe TEXT NOT NULL,
                     entry_time TEXT NOT NULL,
@@ -97,6 +100,9 @@ class PaperStorage:
                 );
                 """
             )
+            # Eski DB dosyalarini sorunsuz guncelle
+            self._ensure_column(conn, "open_positions", "side", "TEXT NOT NULL DEFAULT 'LONG'")
+            self._ensure_column(conn, "closed_trades", "side", "TEXT NOT NULL DEFAULT 'LONG'")
 
     def ensure_account(self, initial_capital: float) -> Dict[str, Any]:
         now = datetime.now(timezone.utc)
@@ -152,19 +158,25 @@ class PaperStorage:
     def get_open_positions(self) -> Dict[str, Dict[str, Any]]:
         with self._connect() as conn:
             rows = conn.execute("SELECT * FROM open_positions").fetchall()
-            return {r["symbol"]: dict(r) for r in rows}
+            out = {}
+            for r in rows:
+                d = dict(r)
+                d.setdefault("side", "LONG")
+                out[d["symbol"]] = d
+            return out
 
     def save_open_position(self, pos: Dict[str, Any]) -> None:
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO open_positions
-                (symbol, strategy, timeframe, entry_time, entry_price, qty, notional_usdt,
+                (symbol, side, strategy, timeframe, entry_time, entry_price, qty, notional_usdt,
                  entry_fee_usdt, stop_loss, take_profit, trailing_atr_mult, highest_price, entry_reason)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     pos["symbol"],
+                    pos.get("side", "LONG"),
                     pos["strategy"],
                     pos["timeframe"],
                     pos["entry_time"],
@@ -202,16 +214,18 @@ class PaperStorage:
             )
 
     def record_closed_trade(self, trade: Dict[str, Any]) -> None:
+        side = trade.get("side", "LONG")
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO closed_trades
-                (symbol, strategy, timeframe, entry_time, exit_time, entry_price, exit_price,
+                (symbol, side, strategy, timeframe, entry_time, exit_time, entry_price, exit_price,
                  qty, notional_usdt, pnl_usdt, pnl_pct, fees_usdt, exit_reason, cash_after)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     trade["symbol"],
+                    side,
                     trade["strategy"],
                     trade["timeframe"],
                     trade["entry_time"],
@@ -228,18 +242,18 @@ class PaperStorage:
                 ),
             )
 
-        # CSV log dosyasina da ekle (Excel / VPS inceleme kolayligi)
         file_exists = self.trades_csv.exists()
         fieldnames = [
-            "symbol", "strategy", "timeframe", "entry_time", "exit_time",
+            "symbol", "side", "strategy", "timeframe", "entry_time", "exit_time",
             "entry_price", "exit_price", "qty", "notional_usdt",
             "pnl_usdt", "pnl_pct", "fees_usdt", "exit_reason", "cash_after",
         ]
+        row_out = {k: trade.get(k, side if k == "side" else "") for k in fieldnames}
         with self.trades_csv.open("a", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             if not file_exists:
                 writer.writeheader()
-            writer.writerow({k: trade[k] for k in fieldnames})
+            writer.writerow(row_out)
 
     def record_equity_snapshot(
         self,

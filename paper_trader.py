@@ -1,11 +1,11 @@
-"""Hafif, VPS/terminal uyumlu Canli Sanal Borsa (Paper Trading) Botu.
+"""Hafif, VPS/Bulut uyumlu 1x Long + Short Sanal Borsa (Paper Trading) Botu.
 
 Ozellikler:
+- Hem yukseliste (LONG) hem dususte (SHORT) 1x kaldiracsiz (likidasyon riski sifir) islem acar.
 - Sadece kapanmis mumlardan sinyal uretir (repaint / sahte sinyal yok).
-- Acik pozisyonlar icin anlik fiyatla Stop-Loss / Take-Profit takibi yapar.
-- Komisyon (%0.10/yon) ve kayma (%0.05/yon) gercekci olarak dusulur.
-- Risk bazli pozisyon boyutlandirma, gunluk zarar kesici (kill-switch) ve
-  maksimum drawdown korumasina sahiptir.
+- Acik pozisyonlar icin anlik fiyatla Stop-Loss / Take-Profit ve iz suren stop takibi yapar.
+- Komisyon (%0.05/yon), kayma (%0.05/yon) ve 8 saatlik fonlama maliyeti (%0.01/8s) gercekci dusulur.
+- Risk bazli pozisyon boyutlandirma (%1.5/islem), gunluk zarar kesici (%4) ve max DD korumasina sahiptir.
 - Tum durum SQLite + CSV olarak saklanir; yeniden baslatmada sifir veri kaybi.
 """
 
@@ -62,6 +62,29 @@ def setup_logger(log_file: Path) -> logging.Logger:
     return logger
 
 
+def calc_position_value(pos: Dict, current_price: float, funding_rate_8h: float) -> tuple[float, float, float]:
+    """(pos_value, gross_pnl, funding_cost) dondurur (1x izole teminat)."""
+    notional = pos["notional_usdt"]
+    entry = pos["entry_price"]
+    side = pos.get("side", "LONG")
+
+    if side == "SHORT":
+        gross_pnl = notional * ((entry - current_price) / entry) if entry > 0 else 0.0
+    else:
+        gross_pnl = notional * ((current_price - entry) / entry) if entry > 0 else 0.0
+
+    try:
+        entry_dt = datetime.fromisoformat(pos["entry_time"])
+        hours_held = max(0.0, (datetime.now(timezone.utc) - entry_dt).total_seconds() / 3600.0)
+        funding_periods = int(hours_held // 8)
+    except Exception:
+        funding_periods = 0
+
+    funding_cost = notional * funding_rate_8h * funding_periods
+    pos_value = max(0.0, notional + gross_pnl - pos["entry_fee_usdt"] - funding_cost)
+    return pos_value, gross_pnl, funding_cost
+
+
 class PaperTradingBot:
     def __init__(self, cfg: PaperBotConfig, storage: PaperStorage, logger: logging.Logger):
         self.cfg = cfg
@@ -78,20 +101,28 @@ class PaperTradingBot:
         account: Dict,
     ) -> float:
         ex_cfg = self.cfg.exchange
-        fill_exit = raw_exit_price * (1.0 - ex_cfg.slippage_rate)
-        gross_proceeds = pos["qty"] * fill_exit
-        exit_fee = gross_proceeds * ex_cfg.fee_rate
-        net_proceeds = gross_proceeds - exit_fee
+        side = pos.get("side", "LONG")
+        fill_exit = (
+            raw_exit_price * (1.0 - ex_cfg.slippage_rate)
+            if side == "LONG"
+            else raw_exit_price * (1.0 + ex_cfg.slippage_rate)
+        )
 
-        new_cash = account["cash_usdt"] + net_proceeds
-        pnl_usdt = net_proceeds - pos["notional_usdt"]
-        pnl_pct = (pnl_usdt / pos["notional_usdt"]) * 100.0 if pos["notional_usdt"] > 0 else 0.0
-        total_fees = pos["entry_fee_usdt"] + exit_fee
+        _, gross_pnl, funding_cost = calc_position_value(pos, fill_exit, ex_cfg.funding_rate_8h)
+        notional = pos["notional_usdt"]
+        exit_fee = notional * (fill_exit / pos["entry_price"]) * ex_cfg.fee_rate
+        total_fees = pos["entry_fee_usdt"] + exit_fee + funding_cost
+        net_pnl = gross_pnl - total_fees
+        returned_cash = max(0.0, notional + net_pnl)
+
+        new_cash = account["cash_usdt"] + returned_cash
+        pnl_pct = (net_pnl / notional) * 100.0 if notional > 0 else 0.0
 
         now_iso = datetime.now(timezone.utc).isoformat()
         self.storage.record_closed_trade(
             {
                 "symbol": pos["symbol"],
+                "side": side,
                 "strategy": pos["strategy"],
                 "timeframe": pos["timeframe"],
                 "entry_time": pos["entry_time"],
@@ -99,8 +130,8 @@ class PaperTradingBot:
                 "entry_price": pos["entry_price"],
                 "exit_price": fill_exit,
                 "qty": pos["qty"],
-                "notional_usdt": pos["notional_usdt"],
-                "pnl_usdt": round(pnl_usdt, 6),
+                "notional_usdt": notional,
+                "pnl_usdt": round(net_pnl, 6),
                 "pnl_pct": round(pnl_pct, 4),
                 "fees_usdt": round(total_fees, 6),
                 "exit_reason": exit_reason,
@@ -109,7 +140,7 @@ class PaperTradingBot:
         )
         self.storage.delete_open_position(pos["symbol"])
 
-        if pnl_usdt < 0:
+        if net_pnl < 0:
             st = self.storage.get_symbol_state(pos["symbol"])
             self.storage.set_symbol_state(
                 pos["symbol"],
@@ -118,15 +149,16 @@ class PaperTradingBot:
             )
 
         account["cash_usdt"] = new_cash
-        tag = "KAR" if pnl_usdt >= 0 else "ZARAR"
+        tag = "KAR" if net_pnl >= 0 else "ZARAR"
         self.logger.info(
-            "[CIKIS-%s] %s | Neden: %s | Giris: %.2f -> Cikis: %.2f | PnL: %+.2f %s (%+.2f%%) | Komisyon: %.2f %s | Kasa Nakit: %.2f %s",
+            "[CIKIS-%s %s] %s | Neden: %s | Giris: %.4f -> Cikis: %.4f | PnL: %+.2f %s (%+.2f%%) | Maliyet: %.2f %s | Nakit: %.2f %s",
+            side,
             tag,
             pos["symbol"],
             exit_reason,
             pos["entry_price"],
             fill_exit,
-            pnl_usdt,
+            net_pnl,
             QUOTE_CURRENCY,
             pnl_pct,
             total_fees,
@@ -139,6 +171,7 @@ class PaperTradingBot:
     def _open_position(
         self,
         symbol: str,
+        side: str,
         raw_entry_price: float,
         sig,
         total_equity: float,
@@ -147,24 +180,31 @@ class PaperTradingBot:
         ex_cfg = self.cfg.exchange
         risk_cfg = self.cfg.risk
 
-        fill_entry = raw_entry_price * (1.0 + ex_cfg.slippage_rate)
+        fill_entry = (
+            raw_entry_price * (1.0 + ex_cfg.slippage_rate)
+            if side == "LONG"
+            else raw_entry_price * (1.0 - ex_cfg.slippage_rate)
+        )
         sl = sig.stop_loss
-        if sl is not None and sl >= fill_entry:
+        if side == "LONG" and (sl is None or sl >= fill_entry):
             sl = fill_entry * 0.985
+        elif side == "SHORT" and (sl is None or sl <= fill_entry):
+            sl = fill_entry * 1.015
 
         per_slot_cap = total_equity * min(risk_cfg.max_position_pct, 1.0 / max(1, risk_cfg.max_open_positions))
-        if sl is not None and sl < fill_entry:
-            risk_per_unit = fill_entry - sl
-            risk_usdt = total_equity * risk_cfg.risk_per_trade_pct
-            target_notional = (risk_usdt / risk_per_unit) * fill_entry
+        risk_per_unit = abs(fill_entry - sl)
+        if risk_per_unit > 0:
+            risk_amt = total_equity * risk_cfg.risk_per_trade_pct
+            target_notional = (risk_amt / risk_per_unit) * fill_entry
             alloc = min(account["cash_usdt"], per_slot_cap, target_notional)
         else:
             alloc = min(account["cash_usdt"], per_slot_cap)
 
         if alloc < ex_cfg.min_notional:
             self.logger.info(
-                "[ATLANDI] %s icin yeterli nakit yok (ayrilan: %.2f %s < %.0f %s)",
+                "[ATLANDI] %s (%s) icin yeterli nakit yok (ayrilan: %.2f %s < %.0f %s)",
                 symbol,
+                side,
                 alloc,
                 QUOTE_CURRENCY,
                 ex_cfg.min_notional,
@@ -173,13 +213,13 @@ class PaperTradingBot:
             return False
 
         entry_fee = alloc * ex_cfg.fee_rate
-        net_buy = alloc - entry_fee
-        qty = net_buy / fill_entry
+        qty = alloc / fill_entry
         account["cash_usdt"] -= alloc
 
         now_iso = datetime.now(timezone.utc).isoformat()
         pos = {
             "symbol": symbol,
+            "side": side,
             "strategy": self.cfg.strategy_name,
             "timeframe": self.cfg.timeframe,
             "entry_time": now_iso,
@@ -190,18 +230,19 @@ class PaperTradingBot:
             "stop_loss": sl,
             "take_profit": sig.take_profit,
             "trailing_atr_mult": sig.trailing_atr_mult,
-            "highest_price": fill_entry,
+            "highest_price": fill_entry,  # LONG icin en yuksek, SHORT icin en dusuk fiyat
             "entry_reason": sig.reason,
         }
         self.storage.save_open_position(pos)
         self.logger.info(
-            "[ALIM] %s | Fiyat: %.2f | Tutar: %.2f %s | SL: %s | TP: %s | Neden: %s",
+            "[ACILDI-%s] %s | Fiyat: %.4f | Teminat: %.2f %s | SL: %.4f | TP: %s | Neden: %s",
+            side,
             symbol,
             fill_entry,
             alloc,
             QUOTE_CURRENCY,
-            f"{sl:.2f}" if sl else "-",
-            f"{sig.take_profit:.2f}" if sig.take_profit else "Trailing/Signal",
+            sl,
+            f"{sig.take_profit:.4f}" if sig.take_profit else "Trailing/Signal",
             sig.reason,
         )
         return True
@@ -229,8 +270,10 @@ class PaperTradingBot:
             self.logger.warning("Hicbir pariteden veri alinamadi, sonraki dongu bekleniyor.")
             return
 
-        # Gun degistiyse gunluk zarar kesiciyi sifirla
-        open_val_now = sum(pos["qty"] * live_prices.get(sym, pos["entry_price"]) for sym, pos in positions.items())
+        open_val_now = sum(
+            calc_position_value(pos, live_prices.get(sym, pos["entry_price"]), self.cfg.exchange.funding_rate_8h)[0]
+            for sym, pos in positions.items()
+        )
         total_equity = account["cash_usdt"] + open_val_now
 
         if account["day_utc"] != today_utc:
@@ -239,21 +282,30 @@ class PaperTradingBot:
             account["daily_halted"] = 0
             self.logger.info("[YENI GUN UTC] %s | Gun basi kasa: %.2f %s", today_utc, total_equity, QUOTE_CURRENCY)
 
-        # 2) Acik pozisyonlar icin ANLIK SL / TP kontrolu
+        # 2) Acik pozisyonlar icin ANLIK SL / TP kontrolu (LONG ve SHORT yonune gore)
         for sym in list(positions.keys()):
             if sym not in live_prices:
                 continue
             pos = positions[sym]
             price = live_prices[sym]
+            side = pos.get("side", "LONG")
             sl = pos["stop_loss"]
             tp = pos["take_profit"]
 
-            if sl is not None and price <= sl:
-                self._close_position(pos, price, "Stop-Loss (Anlik)", account)
-                del positions[sym]
-            elif tp is not None and price >= tp:
-                self._close_position(pos, price, "Take-Profit (Anlik)", account)
-                del positions[sym]
+            if side == "LONG":
+                if sl is not None and price <= sl:
+                    self._close_position(pos, price, "Stop-Loss (Anlik)", account)
+                    del positions[sym]
+                elif tp is not None and price >= tp:
+                    self._close_position(pos, price, "Take-Profit (Anlik)", account)
+                    del positions[sym]
+            else:
+                if sl is not None and price >= sl:
+                    self._close_position(pos, price, "Stop-Loss (Anlik)", account)
+                    del positions[sym]
+                elif tp is not None and price <= tp:
+                    self._close_position(pos, price, "Take-Profit (Anlik)", account)
+                    del positions[sym]
 
         # 3) Kapanmis yeni mum varsa indikator/sinyal ve trailing stop degerlendir
         for sym in self.cfg.symbols:
@@ -272,16 +324,14 @@ class PaperTradingBot:
             if not is_new_candle:
                 continue
 
-            # Ilk acilista gecmis kapanmis muma aninda giris yapma; sadece referans olarak kaydet
             if sym_state["last_candle_ts_ms"] == 0:
                 self.storage.set_symbol_state(sym, last_closed_ts_ms, 0)
                 self.logger.info(
-                    "[SENKRON] %s | Son kapanmis %s mumu kaydedildi (%s) | Anlik: %.2f %s",
+                    "[SENKRON] %s | Son kapanmis %s mumu kaydedildi (%s) | Anlik: %.4f",
                     sym,
                     self.cfg.timeframe,
                     df_closed["timestamp"].iloc[-1].strftime("%Y-%m-%d %H:%M UTC"),
                     live_prices[sym],
-                    QUOTE_CURRENCY,
                 )
                 continue
 
@@ -289,27 +339,41 @@ class PaperTradingBot:
             row = df_ind.iloc[-1]
             prev = df_ind.iloc[-2]
             in_pos = sym in positions
+            cur_side = positions[sym].get("side", "LONG") if in_pos else None
 
             # Acik pozisyon varsa trailing stop guncelle
             if in_pos:
                 pos = positions[sym]
-                if float(row["high"]) > pos["highest_price"]:
-                    pos["highest_price"] = float(row["high"])
                 mult = pos["trailing_atr_mult"]
                 atr_val = float(row["atr_14"])
-                if mult is not None and not np.isnan(atr_val):
-                    new_sl = pos["highest_price"] - mult * atr_val
-                    if pos["stop_loss"] is None or new_sl > pos["stop_loss"]:
-                        pos["stop_loss"] = new_sl
-                        self.logger.info("[TRAILING SL] %s yeni stop: %.2f %s", sym, new_sl, QUOTE_CURRENCY)
+                if cur_side == "LONG":
+                    if float(row["high"]) > pos["highest_price"]:
+                        pos["highest_price"] = float(row["high"])
+                    if mult is not None and not np.isnan(atr_val):
+                        new_sl = pos["highest_price"] - mult * atr_val
+                        if pos["stop_loss"] is None or new_sl > pos["stop_loss"]:
+                            pos["stop_loss"] = new_sl
+                            self.logger.info("[TRAILING SL LONG] %s yeni stop: %.4f", sym, new_sl)
+                else:
+                    if float(row["low"]) < pos["highest_price"]:
+                        pos["highest_price"] = float(row["low"])
+                    if mult is not None and not np.isnan(atr_val):
+                        new_sl = pos["highest_price"] + mult * atr_val
+                        if pos["stop_loss"] is None or new_sl < pos["stop_loss"]:
+                            pos["stop_loss"] = new_sl
+                            self.logger.info("[TRAILING SL SHORT] %s yeni stop: %.4f", sym, new_sl)
                 self.storage.save_open_position(pos)
 
-            sig = self.strategy_fn(row, prev, in_pos)
+            # Stratejiye mevcut yonu gonder (Long+Short stratejileri 'LONG'/'SHORT'/None alir,
+            # klasik Spot stratejileri bool(cur_side) gibi davranir)
+            strat_arg = cur_side if self.cfg.strategy_name.endswith("_ls") else in_pos
+            sig = self.strategy_fn(row, prev, strat_arg)
 
-            if in_pos and sig.action == "SELL":
+            if in_pos and sig.action in ("SELL", "EXIT"):
                 self._close_position(positions[sym], live_prices[sym], sig.reason or "Signal Exit", account)
                 del positions[sym]
-            elif (not in_pos) and sig.action == "BUY":
+            elif (not in_pos) and sig.action in ("BUY", "LONG", "SHORT"):
+                entry_side = "SHORT" if sig.action == "SHORT" else "LONG"
                 blocked_reasons = []
                 if account["daily_halted"]:
                     blocked_reasons.append("gunluk zarar limiti")
@@ -322,17 +386,19 @@ class PaperTradingBot:
 
                 if blocked_reasons:
                     self.logger.info(
-                        "[SINYAL ENGELLENDI] %s ALIM (%s) -> Neden: %s",
+                        "[SINYAL ENGELLENDI] %s %s (%s) -> Neden: %s",
                         sym,
+                        entry_side,
                         sig.reason,
                         ", ".join(blocked_reasons),
                     )
                 else:
                     open_val_cur = sum(
-                        p["qty"] * live_prices.get(s, p["entry_price"]) for s, p in positions.items()
+                        calc_position_value(p, live_prices.get(s, p["entry_price"]), self.cfg.exchange.funding_rate_8h)[0]
+                        for s, p in positions.items()
                     )
                     eq_cur = account["cash_usdt"] + open_val_cur
-                    if self._open_position(sym, live_prices[sym], sig, eq_cur, account):
+                    if self._open_position(sym, entry_side, live_prices[sym], sig, eq_cur, account):
                         positions = self.storage.get_open_positions()
 
             if cooldown > 0 and sym not in positions:
@@ -342,7 +408,8 @@ class PaperTradingBot:
 
         # 4) Kasa, Peak Equity ve Kill-Switch guncelleme
         positions_val = sum(
-            pos["qty"] * live_prices.get(sym, pos["entry_price"]) for sym, pos in positions.items()
+            calc_position_value(pos, live_prices.get(sym, pos["entry_price"]), self.cfg.exchange.funding_rate_8h)[0]
+            for sym, pos in positions.items()
         )
         total_equity = account["cash_usdt"] + positions_val
         peak_equity = max(account["peak_equity"], total_equity)
@@ -359,12 +426,12 @@ class PaperTradingBot:
 
         if daily_halted and not account["daily_halted"]:
             self.logger.warning(
-                "[KILL-SWITCH] Gunluk kayip %%%.2f esigini asti! Yeni alimlar gun sonuna kadar durduruldu.",
+                "[KILL-SWITCH] Gunluk kayip %%%.2f esigini asti! Yeni islemler gun sonuna kadar durduruldu.",
                 daily_loss_pct * 100.0,
             )
         if dd_halted and not account["dd_halted"]:
             self.logger.warning(
-                "[MAX DD KORUMASI] Zirveden dusus %%%.2f! Bot yeni alimlari durdurdu.",
+                "[MAX DD KORUMASI] Zirveden dusus %%%.2f! Bot yeni islemleri durdurdu.",
                 dd_pct * 100.0,
             )
 
@@ -393,20 +460,20 @@ class PaperTradingBot:
         )
 
     def run_forever(self) -> None:
-        self.logger.info("=" * 75)
+        self.logger.info("=" * 80)
         self.logger.info(
-            "SANAL BORSA (PAPER TRADING) BOTU BASLATILDI | Strateji: %s | TF: %s",
+            "1x LONG+SHORT SANAL BORSA BOTU BASLATILDI | Strateji: %s | TF: %s",
             self.cfg.strategy_name,
             self.cfg.timeframe,
         )
         self.logger.info(
-            "Pariteler: %s | Kontrol Araligi: %dsn | Risk/Islem: %%%.1f | Gunluk Max Zarar: %%%.1f",
+            "Pariteler: %s | Kontrol: %dsn | Risk/Islem: %%%.1f | Gunluk Max Zarar: %%%.1f",
             ", ".join(self.cfg.symbols),
             self.cfg.poll_interval_seconds,
             self.cfg.risk.risk_per_trade_pct * 100.0,
             self.cfg.risk.daily_max_loss_pct * 100.0,
         )
-        self.logger.info("=" * 75)
+        self.logger.info("=" * 80)
 
         while not _STOP_REQUESTED:
             try:
@@ -423,9 +490,9 @@ class PaperTradingBot:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Canli Sanal Borsa (Paper Trading) Botu")
-    parser.add_argument("--strategy", choices=list(STRATEGIES.keys()), default="supertrend_ema")
-    parser.add_argument("--timeframe", choices=["15m", "1h", "4h"], default="1h")
+    parser = argparse.ArgumentParser(description="1x Long+Short Canli Sanal Borsa Botu")
+    parser.add_argument("--strategy", choices=list(STRATEGIES.keys()), default="supertrend_ls")
+    parser.add_argument("--timeframe", choices=["15m", "1h", "4h"], default="4h")
     parser.add_argument("--symbols", nargs="+", default=DEFAULT_SYMBOLS)
     parser.add_argument("--capital", type=float, default=1000.0, help=f"Baslangic sanal kasa ({QUOTE_CURRENCY})")
     parser.add_argument("--interval", type=int, default=60, help="Kontrol araligi (saniye)")

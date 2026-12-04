@@ -13,11 +13,12 @@ import pandas as pd
 
 @dataclass
 class Signal:
-    action: str  # "BUY", "SELL", "HOLD"
+    action: str  # "BUY", "SELL", "LONG", "SHORT", "EXIT", "HOLD"
     stop_loss: Optional[float] = None
     take_profit: Optional[float] = None
     trailing_atr_mult: Optional[float] = None
     reason: str = ""
+    side: str = "LONG"
 
 
 def _valid(*vals) -> bool:
@@ -180,9 +181,60 @@ def strategy_supertrend_ema(row: pd.Series, prev: pd.Series, in_position: bool) 
     return Signal("HOLD")
 
 
-StrategyFunc = Callable[[pd.Series, pd.Series, bool], Signal]
+def strategy_supertrend_ls(row: pd.Series, prev: pd.Series, current_side) -> Signal:
+    """1x Long + Short SuperTrend + EMA200 + ADX stratejisi (hem yukseliste hem dususte).
+
+    current_side: None / False (pozisyon yok), 'LONG' veya 'SHORT' (veya True -> 'LONG').
+    """
+    if current_side is False:
+        current_side = None
+    elif current_side is True:
+        current_side = "LONG"
+
+    close = row["close"]
+    ema200, adx_val, atr_val = row["ema_200"], row["adx_14"], row["atr_14"]
+    st_val, st_dir, prev_st_dir = row["supertrend"], row["st_dir"], prev["st_dir"]
+
+    if not _valid(close, ema200, adx_val, atr_val, st_val):
+        return Signal("HOLD")
+
+    if current_side is None:
+        if prev_st_dir == -1 and st_dir == 1 and close > ema200 and adx_val > 18.0:
+            sl = max(st_val, close - 2.5 * atr_val)
+            if sl >= close:
+                sl = close - 2.0 * atr_val
+            return Signal(
+                action="LONG",
+                side="LONG",
+                stop_loss=sl,
+                take_profit=None,
+                trailing_atr_mult=2.8,
+                reason=f"SuperTrend LONG flip ADX={adx_val:.1f}",
+            )
+        if prev_st_dir == 1 and st_dir == -1 and close < ema200 and adx_val > 18.0:
+            sl = min(st_val, close + 2.5 * atr_val)
+            if sl <= close:
+                sl = close + 2.0 * atr_val
+            return Signal(
+                action="SHORT",
+                side="SHORT",
+                stop_loss=sl,
+                take_profit=None,
+                trailing_atr_mult=2.8,
+                reason=f"SuperTrend SHORT flip ADX={adx_val:.1f}",
+            )
+    elif current_side == "LONG" and st_dir == -1:
+        return Signal(action="EXIT", side="LONG", reason="SuperTrend bear flip (LONG cikis)")
+    elif current_side == "SHORT" and st_dir == 1:
+        return Signal(action="EXIT", side="SHORT", reason="SuperTrend bull flip (SHORT cikis)")
+
+    return Signal("HOLD")
+
+
+StrategyFunc = Callable[[pd.Series, pd.Series, object], Signal]
 
 STRATEGIES: Dict[str, StrategyFunc] = {
+    "supertrend_ls": strategy_supertrend_ls,
     "baseline_rsi": strategy_baseline_rsi,
     "rsi_trend_atr": strategy_rsi_trend_atr,
     "bb_reversion_trend": strategy_bb_reversion_trend,

@@ -13,9 +13,10 @@ on:
       strategy:
         description: "Strateji secimi"
         required: false
-        default: "supertrend_ema"
+        default: "supertrend_ls"
         type: choice
         options:
+          - supertrend_ls
           - supertrend_ema
           - bb_reversion_trend
           - ema_pullback_momentum
@@ -48,16 +49,16 @@ jobs:
       - name: Sanal bot tek dongu calistir
         env:
           RESET_CAPITAL: ${{ github.event.inputs.reset_capital }}
-          STRATEGY: ${{ github.event.inputs.strategy || 'supertrend_ema' }}
+          STRATEGY: ${{ github.event.inputs.strategy || 'supertrend_ls' }}
         run: |
           if [ -n "$RESET_CAPITAL" ]; then
-            python paper_trader.py --strategy "$STRATEGY" --timeframe 1h --reset --capital "$RESET_CAPITAL" --once
+            python paper_trader.py --strategy "$STRATEGY" --timeframe 4h --reset --capital "$RESET_CAPITAL" --once
           else
-            python paper_trader.py --strategy "$STRATEGY" --timeframe 1h --capital 1000 --once
+            python paper_trader.py --strategy "$STRATEGY" --timeframe 4h --capital 1000 --once
           fi
 
       - name: STATUS.md raporunu guncelle
-        run: python report.py --markdown STATUS.md
+        run: python report.py --timeframe 4h --markdown STATUS.md
 
       - name: Guncel kasa ve islem kayitlarini kaydet
         run: |
