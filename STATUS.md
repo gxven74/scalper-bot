@@ -4,29 +4,29 @@
 |-----------------------|-------------------------------------------------------------|
 | Mod / Strateji        | 1x Kaldiracsiz LONG + SHORT (4h supertrend_ls)              |
 | Baslangic Kasa        | 1,000.00 TRY                                                |
-| Guncel Toplam Kasa    | 1,000.00 TRY (+0.00 TRY / +0.00%) (~19.57 USDT, kur: 51.09) |
+| Guncel Toplam Kasa    | 1,000.00 TRY (+0.00 TRY / +0.00%) (~19.43 USDT, kur: 51.47) |
 | Serbest Nakit         | 1,000.00 TRY                                                |
 | Acik Pozisyon Degeri  | 0.00 TRY (0 pozisyon)                                       |
 | Zirve Kasa / Anlik DD | 1,000.00 TRY / %0.00                                        |
 | Gunluk Kill-Switch    | Normal                                                      |
 | Max DD Korumasi       | Normal                                                      |
-| Son Guncelleme        | 2026-12-04 22:32:25 UTC                                     |
+| Son Guncelleme        | 2026-12-05 04:25:04 UTC                                     |
 
 
 ## Piyasa Radari (4h Long & Short Sinyal Durumu)
 
 | Parite    | Anlik ($)   | 4s Degisim   | 24s Degisim   | RSI   | ADX   | EMA200          | SuperTrend   | Durum                |
 |-----------|-------------|--------------|---------------|-------|-------|-----------------|--------------|----------------------|
-| BTC/USDT  | 48,239.22   | -1.12%       | ▼ -6.07%      | 26.5  | 41.0  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| ETH/USDT  | 1,502.98    | -2.95%       | ▼ -4.28%      | 39.8  | 23.8  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| SOL/USDT  | 60.9000     | -1.98%       | ▼ -8.41%      | 31.0  | 31.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| BNB/USDT  | 473.53      | -1.99%       | ▼ -6.04%      | 27.4  | 36.2  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| XRP/USDT  | 0.76940     | -0.74%       | ▼ -8.97%      | 17.7  | 45.3  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| LINK/USDT | 8.0070      | -2.78%       | ▼ -4.64%      | 34.4  | 33.2  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| DOGE/USDT | 0.05245     | -3.01%       | ▼ -3.99%      | 37.7  | 27.6  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| TRX/USDT  | 0.27110     | -0.44%       | ▼ -3.59%      | 23.2  | 53.3  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| LTC/USDT  | 36.9700     | -2.86%       | ▼ -6.48%      | 27.6  | 45.7  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
-| PAXG/USDT | 3,776.19    | +0.39%       | ▲ +0.92%      | 62.9  | 22.2  | Ustunde (Long)  | Yukselis     | Long Trendi (Aktif)  |
+| BTC/USDT  | 44,482.98   | +0.80%       | ▼ -14.54%     | 19.9  | 46.1  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| ETH/USDT  | 1,399.27    | +0.67%       | ▼ -11.98%     | 27.1  | 29.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| SOL/USDT  | 56.9300     | +1.17%       | ▼ -16.39%     | 23.2  | 37.5  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| BNB/USDT  | 430.15      | +0.16%       | ▼ -16.09%     | 18.3  | 42.3  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| XRP/USDT  | 0.72670     | +0.97%       | ▼ -14.57%     | 13.3  | 51.6  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| LINK/USDT | 7.4560      | +0.76%       | ▼ -12.77%     | 22.6  | 39.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| DOGE/USDT | 0.04586     | +1.12%       | ▼ -18.30%     | 20.6  | 34.3  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| TRX/USDT  | 0.26140     | -0.04%       | ▼ -7.07%      | 16.5  | 55.5  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| LTC/USDT  | 34.2700     | +0.82%       | ▼ -13.92%     | 19.2  | 51.5  | Altinda (Short) | Dusus        | Short Trendi (Aktif) |
+| PAXG/USDT | 3,760.41    | -0.11%       | ▲ +2.28%      | 62.7  | 23.7  | Ustunde (Long)  | Yukselis     | Long Trendi (Aktif)  |
 
 
 ## Acik Pozisyonlar
