@@ -336,73 +336,93 @@ class PaperTradingBot:
                 continue
 
             df_ind = add_all_indicators(df_closed)
-            row = df_ind.iloc[-1]
-            prev = df_ind.iloc[-2]
-            in_pos = sym in positions
-            cur_side = positions[sym].get("side", "LONG") if in_pos else None
+            # Arada GitHub cron gecikmesi olduysa kapanan TUM yeni mumlari sirayla tara (sinyal kacirma!)
+            new_indices = df_ind.index[df_ind["timestamp_ms"] > sym_state["last_candle_ts_ms"]].tolist()
+            latest_st_dir = int(df_ind.iloc[-1]["st_dir"])
 
-            # Acik pozisyon varsa trailing stop guncelle
-            if in_pos:
-                pos = positions[sym]
-                mult = pos["trailing_atr_mult"]
-                atr_val = float(row["atr_14"])
-                if cur_side == "LONG":
-                    if float(row["high"]) > pos["highest_price"]:
-                        pos["highest_price"] = float(row["high"])
-                    if mult is not None and not np.isnan(atr_val):
-                        new_sl = pos["highest_price"] - mult * atr_val
-                        if pos["stop_loss"] is None or new_sl > pos["stop_loss"]:
-                            pos["stop_loss"] = new_sl
-                            self.logger.info("[TRAILING SL LONG] %s yeni stop: %.4f", sym, new_sl)
-                else:
-                    if float(row["low"]) < pos["highest_price"]:
-                        pos["highest_price"] = float(row["low"])
-                    if mult is not None and not np.isnan(atr_val):
-                        new_sl = pos["highest_price"] + mult * atr_val
-                        if pos["stop_loss"] is None or new_sl < pos["stop_loss"]:
-                            pos["stop_loss"] = new_sl
-                            self.logger.info("[TRAILING SL SHORT] %s yeni stop: %.4f", sym, new_sl)
-                self.storage.save_open_position(pos)
+            for idx in new_indices:
+                if idx < 1:
+                    continue
+                row = df_ind.iloc[idx]
+                prev = df_ind.iloc[idx - 1]
+                in_pos = sym in positions
+                cur_side = positions[sym].get("side", "LONG") if in_pos else None
 
-            # Stratejiye mevcut yonu gonder (Long+Short stratejileri 'LONG'/'SHORT'/None alir,
-            # klasik Spot stratejileri bool(cur_side) gibi davranir)
-            strat_arg = cur_side if self.cfg.strategy_name.endswith("_ls") else in_pos
-            sig = self.strategy_fn(row, prev, strat_arg)
+                # Acik pozisyon varsa trailing stop guncelle
+                if in_pos:
+                    pos = positions[sym]
+                    mult = pos["trailing_atr_mult"]
+                    atr_val = float(row["atr_14"])
+                    if cur_side == "LONG":
+                        if float(row["high"]) > pos["highest_price"]:
+                            pos["highest_price"] = float(row["high"])
+                        if mult is not None and not np.isnan(atr_val):
+                            new_sl = pos["highest_price"] - mult * atr_val
+                            if pos["stop_loss"] is None or new_sl > pos["stop_loss"]:
+                                pos["stop_loss"] = new_sl
+                                self.logger.info("[TRAILING SL LONG] %s yeni stop: %.4f", sym, new_sl)
+                    else:
+                        if float(row["low"]) < pos["highest_price"]:
+                            pos["highest_price"] = float(row["low"])
+                        if mult is not None and not np.isnan(atr_val):
+                            new_sl = pos["highest_price"] + mult * atr_val
+                            if pos["stop_loss"] is None or new_sl < pos["stop_loss"]:
+                                pos["stop_loss"] = new_sl
+                                self.logger.info("[TRAILING SL SHORT] %s yeni stop: %.4f", sym, new_sl)
+                    self.storage.save_open_position(pos)
 
-            if in_pos and sig.action in ("SELL", "EXIT"):
-                self._close_position(positions[sym], live_prices[sym], sig.reason or "Signal Exit", account)
-                del positions[sym]
-            elif (not in_pos) and sig.action in ("BUY", "LONG", "SHORT"):
-                entry_side = "SHORT" if sig.action == "SHORT" else "LONG"
-                blocked_reasons = []
-                if account["daily_halted"]:
-                    blocked_reasons.append("gunluk zarar limiti")
-                if account["dd_halted"]:
-                    blocked_reasons.append("max drawdown korumasi")
-                if cooldown > 0:
-                    blocked_reasons.append(f"cooldown ({cooldown} mum)")
-                if len(positions) >= self.cfg.risk.max_open_positions:
-                    blocked_reasons.append(f"max acik pozisyon ({self.cfg.risk.max_open_positions})")
+                strat_arg = cur_side if self.cfg.strategy_name.endswith("_ls") else in_pos
+                sig = self.strategy_fn(row, prev, strat_arg)
 
-                if blocked_reasons:
-                    self.logger.info(
-                        "[SINYAL ENGELLENDI] %s %s (%s) -> Neden: %s",
-                        sym,
-                        entry_side,
-                        sig.reason,
-                        ", ".join(blocked_reasons),
-                    )
-                else:
-                    open_val_cur = sum(
-                        calc_position_value(p, live_prices.get(s, p["entry_price"]), self.cfg.exchange.funding_rate_8h)[0]
-                        for s, p in positions.items()
-                    )
-                    eq_cur = account["cash_usdt"] + open_val_cur
-                    if self._open_position(sym, entry_side, live_prices[sym], sig, eq_cur, account):
-                        positions = self.storage.get_open_positions()
+                if in_pos and sig.action in ("SELL", "EXIT"):
+                    self._close_position(positions[sym], live_prices[sym], sig.reason or "Signal Exit", account)
+                    del positions[sym]
+                elif (not in_pos) and sig.action in ("BUY", "LONG", "SHORT"):
+                    entry_side = "SHORT" if sig.action == "SHORT" else "LONG"
+                    # Gecikmeli yakalanan sinyal anlik fiyatta hala gecerli mi kontrol et
+                    still_valid = True
+                    if self.cfg.strategy_name in ("supertrend_ls", "supertrend_ema"):
+                        if entry_side == "LONG" and latest_st_dir != 1:
+                            still_valid = False
+                        elif entry_side == "SHORT" and latest_st_dir != -1:
+                            still_valid = False
+                    if entry_side == "LONG" and sig.stop_loss is not None and live_prices[sym] <= sig.stop_loss:
+                        still_valid = False
+                    if entry_side == "SHORT" and sig.stop_loss is not None and live_prices[sym] >= sig.stop_loss:
+                        still_valid = False
 
-            if cooldown > 0 and sym not in positions:
-                cooldown -= 1
+                    if not still_valid:
+                        continue
+
+                    blocked_reasons = []
+                    if account["daily_halted"]:
+                        blocked_reasons.append("gunluk zarar limiti")
+                    if account["dd_halted"]:
+                        blocked_reasons.append("max drawdown korumasi")
+                    if cooldown > 0:
+                        blocked_reasons.append(f"cooldown ({cooldown} mum)")
+                    if len(positions) >= self.cfg.risk.max_open_positions:
+                        blocked_reasons.append(f"max acik pozisyon ({self.cfg.risk.max_open_positions})")
+
+                    if blocked_reasons:
+                        self.logger.info(
+                            "[SINYAL ENGELLENDI] %s %s (%s) -> Neden: %s",
+                            sym,
+                            entry_side,
+                            sig.reason,
+                            ", ".join(blocked_reasons),
+                        )
+                    else:
+                        open_val_cur = sum(
+                            calc_position_value(p, live_prices.get(s, p["entry_price"]), self.cfg.exchange.funding_rate_8h)[0]
+                            for s, p in positions.items()
+                        )
+                        eq_cur = account["cash_usdt"] + open_val_cur
+                        if self._open_position(sym, entry_side, live_prices[sym], sig, eq_cur, account):
+                            positions = self.storage.get_open_positions()
+
+                if cooldown > 0 and sym not in positions:
+                    cooldown -= 1
 
             self.storage.set_symbol_state(sym, last_closed_ts_ms, cooldown)
 
