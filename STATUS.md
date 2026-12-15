@@ -1,39 +1,39 @@
 # 1x Long + Short Sanal Borsa Canli Durum (TRY)
 
-| Metrik                | Deger                                                       |
-|-----------------------|-------------------------------------------------------------|
-| Mod / Strateji        | 1x Kaldiracsiz LONG + SHORT (4h supertrend_ls)              |
-| Baslangic Kasa        | 1,000.00 TRY                                                |
-| Guncel Toplam Kasa    | 1,000.13 TRY (+0.13 TRY / +0.01%) (~19.54 USDT, kur: 51.19) |
-| Serbest Nakit         | 666.67 TRY                                                  |
-| Acik Pozisyon Degeri  | 333.47 TRY (1 pozisyon)                                     |
-| Zirve Kasa / Anlik DD | 1,000.13 TRY / %0.00                                        |
-| Gunluk Kill-Switch    | Normal                                                      |
-| Max DD Korumasi       | Normal                                                      |
-| Son Guncelleme        | 2026-12-14 22:46:01 UTC                                     |
+| Metrik                | Deger                                                     |
+|-----------------------|-----------------------------------------------------------|
+| Mod / Strateji        | 1x Kaldiracsiz LONG + SHORT (4h supertrend_ls)            |
+| Baslangic Kasa        | 1,000.00 TRY                                              |
+| Guncel Toplam Kasa    | 996.63 TRY (-3.37 TRY / -0.34%) (~19.49 USDT, kur: 51.14) |
+| Serbest Nakit         | 666.67 TRY                                                |
+| Acik Pozisyon Degeri  | 329.96 TRY (1 pozisyon)                                   |
+| Zirve Kasa / Anlik DD | 1,000.13 TRY / %0.35                                      |
+| Gunluk Kill-Switch    | Normal                                                    |
+| Max DD Korumasi       | Normal                                                    |
+| Son Guncelleme        | 2026-12-15 16:50:45 UTC                                   |
 
 
 ## Piyasa Radari (4h Long & Short Sinyal Durumu)
 
 | Parite    | Anlik ($)   | 4s Degisim   | 24s Degisim   | RSI   | ADX   | EMA200          | SuperTrend   | Durum                                 |
 |-----------|-------------|--------------|---------------|-------|-------|-----------------|--------------|---------------------------------------|
-| BTC/USDT  | 45,627.25   | -2.52%       | ▼ -4.89%      | 42.2  | 12.9  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| ETH/USDT  | 1,386.39    | -4.22%       | ▼ -6.15%      | 44.7  | 11.8  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| SOL/USDT  | 55.1700     | -3.38%       | ▼ -4.68%      | 42.7  | 24.3  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| BNB/USDT  | 433.46      | -2.43%       | ▼ -3.71%      | 43.1  | 15.0  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| XRP/USDT  | 0.74530     | -2.94%       | ▼ -5.61%      | 39.2  | 13.8  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| LINK/USDT | 6.8700      | -3.51%       | ▼ -5.15%      | 42.4  | 24.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| DOGE/USDT | 0.04554     | -3.15%       | ▼ -5.36%      | 41.6  | 17.2  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| TRX/USDT  | 0.27770     | -0.32%       | ▲ +0.36%      | 73.2  | 35.3  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| LTC/USDT  | 39.7700     | -1.92%       | ▼ -1.78%      | 64.8  | 44.0  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| PAXG/USDT | 3,644.40    | -0.07%       | ▼ -1.72%      | 33.0  | 10.5  | Altinda (Short) | Dusus        | SHORT ACIK (+0.04%)                   |
+| BTC/USDT  | 45,033.32   | -0.07%       | ▼ -4.19%      | 37.0  | 23.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| ETH/USDT  | 1,386.64    | +0.10%       | ▼ -4.96%      | 36.3  | 23.8  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| SOL/USDT  | 55.6400     | +0.52%       | ▼ -3.44%      | 36.1  | 29.2  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| BNB/USDT  | 431.83      | +0.03%       | ▼ -3.50%      | 38.8  | 24.8  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| XRP/USDT  | 0.74630     | +0.39%       | ▼ -3.59%      | 34.4  | 22.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| LINK/USDT | 6.9630      | +0.13%       | ▼ -3.17%      | 40.4  | 30.3  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| DOGE/USDT | 0.04481     | +0.40%       | ▼ -5.40%      | 31.3  | 27.2  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| TRX/USDT  | 0.27870     | -0.14%       | ▼ -0.14%      | 67.3  | 38.4  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| LTC/USDT  | 39.5700     | +0.64%       | ▼ -0.98%      | 53.2  | 40.3  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| PAXG/USDT | 3,681.69    | -0.02%       | ▲ +0.77%      | 46.8  | 10.1  | Altinda (Short) | Dusus        | SHORT ACIK (-1.01%)                   |
 
 
 ## Acik Pozisyonlar
 
 | Parite    | Yon   | Giris ($)   | Anlik ($)   | Teminat (TRY)   | Anlik PnL          | Stop-Loss   | Take-Profit   |
 |-----------|-------|-------------|-------------|-----------------|--------------------|-------------|---------------|
-| PAXG/USDT | SHORT | 3,651.69    | 3,644.40    | 333.33          | +0.13 TRY (+0.04%) | 3,686.96    | Trailing      |
+| PAXG/USDT | SHORT | 3,651.69    | 3,681.69    | 333.33          | -3.37 TRY (-1.01%) | 3,686.96    | Trailing      |
 
 
 ## Kapali Islem Istatistikleri
