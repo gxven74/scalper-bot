@@ -1,0 +1,2 @@
+symbol,side,strategy,timeframe,entry_time,exit_time,entry_price,exit_price,qty,notional_usdt,pnl_usdt,pnl_pct,fees_usdt,exit_reason,cash_after
+PAXG/USDT,SHORT,supertrend_ls,4h,2026-12-11T00:15:33.470433+00:00,2026-12-17T19:45:50.122821+00:00,3651.69324,3695.40678,0.09128185513560096,333.3333333333333,-4.992248,-1.4977,1.001995,Stop-Loss (Anlik),995.007752
