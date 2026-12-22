@@ -10,7 +10,7 @@ from tabulate import tabulate
 from config import DB_PATH, DEFAULT_SYMBOLS, ExchangeSimConfig, QUOTE_CURRENCY
 from data_loader import create_exchange, fetch_latest_closed_ohlcv, fetch_live_price
 from indicators import add_all_indicators
-from paper_trader import calc_position_value
+from paper_trader import calc_liquidation_price, calc_position_value
 from storage import PaperStorage
 
 
@@ -141,7 +141,7 @@ def build_report(
         usdt_note = f" (~{usdt_eq:.2f} USDT, kur: {usdt_try_rate:.2f})"
 
     summary_rows = [
-        ["Mod / Strateji", "1x Kaldiracsiz LONG + SHORT (4h supertrend_ls)"],
+        ["Mod / Strateji", f"{ex_cfg.leverage:g}x Izole LONG + SHORT (Agresif Sanal Mod | 4h supertrend_ls)"],
         ["Baslangic Kasa", f"{init_cap:,.2f} {QUOTE_CURRENCY}"],
         ["Guncel Toplam Kasa", f"{total_equity:,.2f} {QUOTE_CURRENCY} ({net_pnl:+,.2f} {QUOTE_CURRENCY} / {net_pnl_pct:+.2f}%){usdt_note}"],
         ["Serbest Nakit", f"{account['cash_usdt']:,.2f} {QUOTE_CURRENCY}"],
@@ -158,16 +158,18 @@ def build_report(
         pos_val, _, _ = calc_position_value(p, cur, ex_cfg.funding_rate_8h)
         unr_val = pos_val - p["notional_usdt"]
         unr_pct = (unr_val / p["notional_usdt"]) * 100.0 if p["notional_usdt"] > 0 else 0.0
+        lev = float(p.get("leverage", 1.0))
+        liq_p = calc_liquidation_price(p)
         pos_rows.append(
             {
                 "Parite": sym,
-                "Yon": p.get("side", "LONG"),
+                "Yon": f"{p.get('side', 'LONG')} {lev:g}x",
                 "Giris ($)": _fmt_price(p["entry_price"]),
                 "Anlik ($)": _fmt_price(cur),
                 f"Teminat ({QUOTE_CURRENCY})": f"{p['notional_usdt']:,.2f}",
                 "Anlik PnL": f"{unr_val:+.2f} {QUOTE_CURRENCY} ({unr_pct:+.2f}%)",
                 "Stop-Loss": _fmt_price(p["stop_loss"]) if p["stop_loss"] else "-",
-                "Take-Profit": _fmt_price(p["take_profit"]) if p["take_profit"] else "Trailing",
+                "Likidasyon": _fmt_price(liq_p) if liq_p else "Yok (1x)",
             }
         )
 

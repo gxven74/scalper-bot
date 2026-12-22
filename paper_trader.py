@@ -62,16 +62,29 @@ def setup_logger(log_file: Path) -> logging.Logger:
     return logger
 
 
+def calc_liquidation_price(pos: Dict) -> float | None:
+    """Izole kaldiracli pozisyon icin yaklasik likidasyon fiyati (%90 teminat kaybi)."""
+    lev = float(pos.get("leverage", 1.0))
+    if lev <= 1.0:
+        return None
+    entry = pos["entry_price"]
+    if pos.get("side", "LONG") == "SHORT":
+        return entry * (1.0 + 0.90 / lev)
+    return entry * (1.0 - 0.90 / lev)
+
+
 def calc_position_value(pos: Dict, current_price: float, funding_rate_8h: float) -> tuple[float, float, float]:
-    """(pos_value, gross_pnl, funding_cost) dondurur (1x izole teminat)."""
-    notional = pos["notional_usdt"]
+    """(pos_value, gross_pnl, funding_cost) dondurur (izole teminat * kaldirac)."""
+    margin = pos["notional_usdt"]
+    lev = float(pos.get("leverage", 1.0))
+    effective_notional = margin * lev
     entry = pos["entry_price"]
     side = pos.get("side", "LONG")
 
     if side == "SHORT":
-        gross_pnl = notional * ((entry - current_price) / entry) if entry > 0 else 0.0
+        gross_pnl = effective_notional * ((entry - current_price) / entry) if entry > 0 else 0.0
     else:
-        gross_pnl = notional * ((current_price - entry) / entry) if entry > 0 else 0.0
+        gross_pnl = effective_notional * ((current_price - entry) / entry) if entry > 0 else 0.0
 
     try:
         entry_dt = datetime.fromisoformat(pos["entry_time"])
@@ -80,8 +93,8 @@ def calc_position_value(pos: Dict, current_price: float, funding_rate_8h: float)
     except Exception:
         funding_periods = 0
 
-    funding_cost = notional * funding_rate_8h * funding_periods
-    pos_value = max(0.0, notional + gross_pnl - pos["entry_fee_usdt"] - funding_cost)
+    funding_cost = effective_notional * funding_rate_8h * funding_periods
+    pos_value = max(0.0, margin + gross_pnl - pos["entry_fee_usdt"] - funding_cost)
     return pos_value, gross_pnl, funding_cost
 
 
@@ -99,30 +112,40 @@ class PaperTradingBot:
         raw_exit_price: float,
         exit_reason: str,
         account: Dict,
+        liquidated: bool = False,
     ) -> float:
         ex_cfg = self.cfg.exchange
         side = pos.get("side", "LONG")
+        lev = float(pos.get("leverage", 1.0))
         fill_exit = (
             raw_exit_price * (1.0 - ex_cfg.slippage_rate)
             if side == "LONG"
             else raw_exit_price * (1.0 + ex_cfg.slippage_rate)
         )
 
-        _, gross_pnl, funding_cost = calc_position_value(pos, fill_exit, ex_cfg.funding_rate_8h)
-        notional = pos["notional_usdt"]
-        exit_fee = notional * (fill_exit / pos["entry_price"]) * ex_cfg.fee_rate
-        total_fees = pos["entry_fee_usdt"] + exit_fee + funding_cost
-        net_pnl = gross_pnl - total_fees
-        returned_cash = max(0.0, notional + net_pnl)
+        margin = pos["notional_usdt"]
+        effective_notional = margin * lev
+
+        if liquidated:
+            total_fees = pos["entry_fee_usdt"]
+            net_pnl = -margin
+            returned_cash = 0.0
+        else:
+            _, gross_pnl, funding_cost = calc_position_value(pos, fill_exit, ex_cfg.funding_rate_8h)
+            exit_fee = effective_notional * (fill_exit / pos["entry_price"]) * ex_cfg.fee_rate
+            total_fees = pos["entry_fee_usdt"] + exit_fee + funding_cost
+            net_pnl = max(-margin, gross_pnl - total_fees)
+            returned_cash = max(0.0, margin + net_pnl)
 
         new_cash = account["cash_usdt"] + returned_cash
-        pnl_pct = (net_pnl / notional) * 100.0 if notional > 0 else 0.0
+        pnl_pct = (net_pnl / margin) * 100.0 if margin > 0 else 0.0
 
         now_iso = datetime.now(timezone.utc).isoformat()
         self.storage.record_closed_trade(
             {
                 "symbol": pos["symbol"],
                 "side": side,
+                "leverage": lev,
                 "strategy": pos["strategy"],
                 "timeframe": pos["timeframe"],
                 "entry_time": pos["entry_time"],
@@ -130,7 +153,7 @@ class PaperTradingBot:
                 "entry_price": pos["entry_price"],
                 "exit_price": fill_exit,
                 "qty": pos["qty"],
-                "notional_usdt": notional,
+                "notional_usdt": margin,
                 "pnl_usdt": round(net_pnl, 6),
                 "pnl_pct": round(pnl_pct, 4),
                 "fees_usdt": round(total_fees, 6),
@@ -149,10 +172,11 @@ class PaperTradingBot:
             )
 
         account["cash_usdt"] = new_cash
-        tag = "KAR" if net_pnl >= 0 else "ZARAR"
+        tag = "LIKIDASYON" if liquidated else ("KAR" if net_pnl >= 0 else "ZARAR")
         self.logger.info(
-            "[CIKIS-%s %s] %s | Neden: %s | Giris: %.4f -> Cikis: %.4f | PnL: %+.2f %s (%+.2f%%) | Maliyet: %.2f %s | Nakit: %.2f %s",
+            "[CIKIS-%s %gx %s] %s | Neden: %s | Giris: %.4f -> Cikis: %.4f | PnL: %+.2f %s (%+.2f%%) | Maliyet: %.2f %s | Nakit: %.2f %s",
             side,
+            lev,
             tag,
             pos["symbol"],
             exit_reason,
@@ -179,6 +203,7 @@ class PaperTradingBot:
     ) -> bool:
         ex_cfg = self.cfg.exchange
         risk_cfg = self.cfg.risk
+        lev = max(1.0, float(ex_cfg.leverage))
 
         fill_entry = (
             raw_entry_price * (1.0 + ex_cfg.slippage_rate)
@@ -191,58 +216,65 @@ class PaperTradingBot:
         elif side == "SHORT" and (sl is None or sl <= fill_entry):
             sl = fill_entry * 1.015
 
-        per_slot_cap = total_equity * min(risk_cfg.max_position_pct, 1.0 / max(1, risk_cfg.max_open_positions))
-        risk_per_unit = abs(fill_entry - sl)
-        if risk_per_unit > 0:
+        per_slot_margin_cap = total_equity * min(risk_cfg.max_position_pct, 1.0 / max(1, risk_cfg.max_open_positions))
+        risk_per_unit_pct = abs(fill_entry - sl) / fill_entry
+        if risk_per_unit_pct > 0:
             risk_amt = total_equity * risk_cfg.risk_per_trade_pct
-            target_notional = (risk_amt / risk_per_unit) * fill_entry
-            alloc = min(account["cash_usdt"], per_slot_cap, target_notional)
+            target_effective_notional = risk_amt / risk_per_unit_pct
+            target_margin = target_effective_notional / lev
+            margin = min(account["cash_usdt"], per_slot_margin_cap, target_margin)
         else:
-            alloc = min(account["cash_usdt"], per_slot_cap)
+            margin = min(account["cash_usdt"], per_slot_margin_cap)
 
-        if alloc < ex_cfg.min_notional:
+        if margin < ex_cfg.min_notional:
             self.logger.info(
-                "[ATLANDI] %s (%s) icin yeterli nakit yok (ayrilan: %.2f %s < %.0f %s)",
+                "[ATLANDI] %s (%s) icin yeterli nakit yok (teminat: %.2f %s < %.0f %s)",
                 symbol,
                 side,
-                alloc,
+                margin,
                 QUOTE_CURRENCY,
                 ex_cfg.min_notional,
                 QUOTE_CURRENCY,
             )
             return False
 
-        entry_fee = alloc * ex_cfg.fee_rate
-        qty = alloc / fill_entry
-        account["cash_usdt"] -= alloc
+        effective_notional = margin * lev
+        entry_fee = effective_notional * ex_cfg.fee_rate
+        qty = effective_notional / fill_entry
+        account["cash_usdt"] -= margin
 
         now_iso = datetime.now(timezone.utc).isoformat()
         pos = {
             "symbol": symbol,
             "side": side,
+            "leverage": lev,
             "strategy": self.cfg.strategy_name,
             "timeframe": self.cfg.timeframe,
             "entry_time": now_iso,
             "entry_price": fill_entry,
             "qty": qty,
-            "notional_usdt": alloc,
+            "notional_usdt": margin,
             "entry_fee_usdt": entry_fee,
             "stop_loss": sl,
             "take_profit": sig.take_profit,
             "trailing_atr_mult": sig.trailing_atr_mult,
-            "highest_price": fill_entry,  # LONG icin en yuksek, SHORT icin en dusuk fiyat
+            "highest_price": fill_entry,
             "entry_reason": sig.reason,
         }
         self.storage.save_open_position(pos)
+        liq_p = calc_liquidation_price(pos)
         self.logger.info(
-            "[ACILDI-%s] %s | Fiyat: %.4f | Teminat: %.2f %s | SL: %.4f | TP: %s | Neden: %s",
+            "[ACILDI-%s %gx] %s | Fiyat: %.4f | Teminat: %.2f %s (Hacim: %.2f %s) | SL: %.4f | Liq: %s | Neden: %s",
             side,
+            lev,
             symbol,
             fill_entry,
-            alloc,
+            margin,
+            QUOTE_CURRENCY,
+            effective_notional,
             QUOTE_CURRENCY,
             sl,
-            f"{sig.take_profit:.4f}" if sig.take_profit else "Trailing/Signal",
+            f"{liq_p:.4f}" if liq_p else "-",
             sig.reason,
         )
         return True
@@ -282,7 +314,7 @@ class PaperTradingBot:
             account["daily_halted"] = 0
             self.logger.info("[YENI GUN UTC] %s | Gun basi kasa: %.2f %s", today_utc, total_equity, QUOTE_CURRENCY)
 
-        # 2) Acik pozisyonlar icin ANLIK SL / TP kontrolu (LONG ve SHORT yonune gore)
+        # 2) Acik pozisyonlar icin ANLIK Likidasyon / SL / TP kontrolu (LONG ve SHORT yonune gore)
         for sym in list(positions.keys()):
             if sym not in live_prices:
                 continue
@@ -291,16 +323,23 @@ class PaperTradingBot:
             side = pos.get("side", "LONG")
             sl = pos["stop_loss"]
             tp = pos["take_profit"]
+            liq_p = calc_liquidation_price(pos)
 
             if side == "LONG":
-                if sl is not None and price <= sl:
+                if liq_p is not None and price <= liq_p:
+                    self._close_position(pos, price, "LIKIDASYON (Izole)", account, liquidated=True)
+                    del positions[sym]
+                elif sl is not None and price <= sl:
                     self._close_position(pos, price, "Stop-Loss (Anlik)", account)
                     del positions[sym]
                 elif tp is not None and price >= tp:
                     self._close_position(pos, price, "Take-Profit (Anlik)", account)
                     del positions[sym]
             else:
-                if sl is not None and price >= sl:
+                if liq_p is not None and price >= liq_p:
+                    self._close_position(pos, price, "LIKIDASYON (Izole)", account, liquidated=True)
+                    del positions[sym]
+                elif sl is not None and price >= sl:
                     self._close_position(pos, price, "Stop-Loss (Anlik)", account)
                     del positions[sym]
                 elif tp is not None and price <= tp:
@@ -515,6 +554,7 @@ def main():
     parser.add_argument("--timeframe", choices=["15m", "1h", "4h"], default="4h")
     parser.add_argument("--symbols", nargs="+", default=DEFAULT_SYMBOLS)
     parser.add_argument("--capital", type=float, default=1000.0, help=f"Baslangic sanal kasa ({QUOTE_CURRENCY})")
+    parser.add_argument("--leverage", type=float, default=5.0, help="Izole kaldirac carpani (orn. 1, 3, 5)")
     parser.add_argument("--interval", type=int, default=60, help="Kontrol araligi (saniye)")
     parser.add_argument("--db", type=str, default=str(DB_PATH), help="SQLite veritabani yolu")
     parser.add_argument("--once", action="store_true", help="Tek kontrol dongusu calistir ve cik")
@@ -536,7 +576,7 @@ def main():
         symbols=args.symbols,
         timeframe=args.timeframe,
         poll_interval_seconds=args.interval,
-        exchange=ExchangeSimConfig(initial_capital=args.capital),
+        exchange=ExchangeSimConfig(initial_capital=args.capital, leverage=args.leverage),
         risk=RiskConfig(),
     )
 

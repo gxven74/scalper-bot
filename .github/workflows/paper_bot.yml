@@ -52,9 +52,9 @@ jobs:
           STRATEGY: ${{ github.event.inputs.strategy || 'supertrend_ls' }}
         run: |
           if [ -n "$RESET_CAPITAL" ]; then
-            python paper_trader.py --strategy "$STRATEGY" --timeframe 4h --reset --capital "$RESET_CAPITAL" --once
+            python paper_trader.py --strategy "$STRATEGY" --timeframe 4h --leverage 5 --reset --capital "$RESET_CAPITAL" --once
           else
-            python paper_trader.py --strategy "$STRATEGY" --timeframe 4h --capital 1000 --once
+            python paper_trader.py --strategy "$STRATEGY" --timeframe 4h --leverage 5 --capital 1000 --once
           fi
 
       - name: STATUS.md raporunu guncelle

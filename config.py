@@ -32,9 +32,10 @@ DEFAULT_TIMEFRAMES: List[str] = ["15m", "1h", "4h"]
 
 @dataclass
 class ExchangeSimConfig:
-    """Gercekci borsa maliyet ve emir simulasyon parametreleri (1x Futures/Margin)."""
+    """Gercekci borsa maliyet ve emir simulasyon parametreleri (izole kaldiracli)."""
     initial_capital: float = 1000.0         # Baslangic sanal kasa (TRY)
-    min_notional: float = 100.0             # Minimum islem tutari (TRY)
+    min_notional: float = 100.0             # Minimum teminat tutari (TRY)
+    leverage: float = 5.0                   # Izole kaldirac (5x agresif sanal test)
     fee_rate: float = 0.0005                # Binance Futures taker %0.05 (tek yon)
     slippage_rate: float = 0.0005           # %0.05 tahmini kayma (tek yon)
     funding_rate_8h: float = 0.0001         # %0.01 / 8 saat tahmini fonlama maliyeti
@@ -42,13 +43,13 @@ class ExchangeSimConfig:
 
 @dataclass
 class RiskConfig:
-    """Dusuk zarar marjli risk yonetimi ayarlari (1x kaldiracsiz)."""
-    risk_per_trade_pct: float = 0.015       # Islem basi maksimum kasa riski (%1.5)
-    max_position_pct: float = 0.95          # Tek isleme ayrilabilecek maksimum kasa orani (tek parite)
-    max_open_positions: int = 3             # Coklu paritede ayni anda max acik pozisyon
-    daily_max_loss_pct: float = 0.04        # Gunluk %4 kayipta yeni islem durdurulur (kill-switch)
-    max_drawdown_pause_pct: float = 0.15    # Zirveden %15 dususte bot korumaya gecer
-    cooldown_candles_after_loss: int = 2    # Stop-loss sonrasi beklenecek mum sayisi
+    """Agresif sanal test risk ayarlari (5x izole kaldirac)."""
+    risk_per_trade_pct: float = 0.08        # Islem basi maksimum kasa riski (%8.0)
+    max_position_pct: float = 0.95          # Tek isleme ayrilabilecek maksimum teminat orani
+    max_open_positions: int = 4             # Ayni anda max acik pozisyon
+    daily_max_loss_pct: float = 0.25        # Gunluk %25 kayipta yeni islem durdurulur
+    max_drawdown_pause_pct: float = 0.75    # Zirveden %75 dususte koruma
+    cooldown_candles_after_loss: int = 1    # Stop-loss sonrasi beklenecek mum sayisi
 
 
 @dataclass

@@ -103,6 +103,8 @@ class PaperStorage:
             # Eski DB dosyalarini sorunsuz guncelle
             self._ensure_column(conn, "open_positions", "side", "TEXT NOT NULL DEFAULT 'LONG'")
             self._ensure_column(conn, "closed_trades", "side", "TEXT NOT NULL DEFAULT 'LONG'")
+            self._ensure_column(conn, "open_positions", "leverage", "REAL NOT NULL DEFAULT 1.0")
+            self._ensure_column(conn, "closed_trades", "leverage", "REAL NOT NULL DEFAULT 1.0")
 
     def ensure_account(self, initial_capital: float) -> Dict[str, Any]:
         now = datetime.now(timezone.utc)
@@ -162,6 +164,7 @@ class PaperStorage:
             for r in rows:
                 d = dict(r)
                 d.setdefault("side", "LONG")
+                d.setdefault("leverage", 1.0)
                 out[d["symbol"]] = d
             return out
 
@@ -170,13 +173,14 @@ class PaperStorage:
             conn.execute(
                 """
                 INSERT OR REPLACE INTO open_positions
-                (symbol, side, strategy, timeframe, entry_time, entry_price, qty, notional_usdt,
+                (symbol, side, leverage, strategy, timeframe, entry_time, entry_price, qty, notional_usdt,
                  entry_fee_usdt, stop_loss, take_profit, trailing_atr_mult, highest_price, entry_reason)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     pos["symbol"],
                     pos.get("side", "LONG"),
+                    float(pos.get("leverage", 1.0)),
                     pos["strategy"],
                     pos["timeframe"],
                     pos["entry_time"],
@@ -215,17 +219,19 @@ class PaperStorage:
 
     def record_closed_trade(self, trade: Dict[str, Any]) -> None:
         side = trade.get("side", "LONG")
+        lev = float(trade.get("leverage", 1.0))
         with self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO closed_trades
-                (symbol, side, strategy, timeframe, entry_time, exit_time, entry_price, exit_price,
+                (symbol, side, leverage, strategy, timeframe, entry_time, exit_time, entry_price, exit_price,
                  qty, notional_usdt, pnl_usdt, pnl_pct, fees_usdt, exit_reason, cash_after)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     trade["symbol"],
                     side,
+                    lev,
                     trade["strategy"],
                     trade["timeframe"],
                     trade["entry_time"],
