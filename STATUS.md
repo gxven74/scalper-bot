@@ -4,29 +4,29 @@
 |-----------------------|--------------------------------------------------------------|
 | Mod / Strateji        | 5x Izole LONG + SHORT (Agresif Sanal Mod | 4h supertrend_ls) |
 | Baslangic Kasa        | 1,000.00 TRY                                                 |
-| Guncel Toplam Kasa    | 976.58 TRY (-23.42 TRY / -2.34%) (~19.01 USDT, kur: 51.38)   |
+| Guncel Toplam Kasa    | 976.58 TRY (-23.42 TRY / -2.34%) (~19.01 USDT, kur: 51.37)   |
 | Serbest Nakit         | 976.58 TRY                                                   |
 | Acik Pozisyon Degeri  | 0.00 TRY (0 pozisyon)                                        |
 | Zirve Kasa / Anlik DD | 1,002.24 TRY / %2.56                                         |
 | Gunluk Kill-Switch    | Normal                                                       |
 | Max DD Korumasi       | Normal                                                       |
-| Son Guncelleme        | 2026-12-24 03:19:34 UTC                                      |
+| Son Guncelleme        | 2026-12-24 11:33:02 UTC                                      |
 
 
 ## Piyasa Radari (4h Long & Short Sinyal Durumu)
 
 | Parite    | Anlik ($)   | 4s Degisim   | 24s Degisim   | RSI   | ADX   | EMA200          | SuperTrend   | Durum                                 |
 |-----------|-------------|--------------|---------------|-------|-------|-----------------|--------------|---------------------------------------|
-| BTC/USDT  | 47,127.93   | +0.13%       | ▼ -1.89%      | 55.7  | 23.0  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| ETH/USDT  | 1,531.50    | +0.34%       | ▼ -0.99%      | 54.3  | 20.3  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| SOL/USDT  | 59.0400     | -0.34%       | ▼ -2.27%      | 53.9  | 22.6  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| BNB/USDT  | 453.30      | -0.15%       | ▼ -1.71%      | 56.1  | 21.6  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| XRP/USDT  | 0.77570     | +0.06%       | ▼ -0.49%      | 54.6  | 24.2  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| LINK/USDT | 7.7660      | +0.65%       | ▼ -1.42%      | 51.4  | 22.7  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| DOGE/USDT | 0.04989     | +0.18%       | ▼ -2.65%      | 56.5  | 26.1  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| TRX/USDT  | 0.28510     | +0.18%       | ▲ +0.64%      | 63.7  | 24.3  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| LTC/USDT  | 42.1100     | -0.45%       | ▼ -0.99%      | 52.3  | 15.0  | Ustunde (Long)  | Yukselis     | Long Trendi (Aktif)                   |
-| PAXG/USDT | 3,606.85    | +0.29%       | ▲ +0.39%      | 46.9  | 18.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| BTC/USDT  | 48,269.99   | +0.94%       | ▲ +1.75%      | 60.5  | 24.6  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| ETH/USDT  | 1,562.87    | +0.57%       | ▲ +2.27%      | 59.2  | 20.1  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| SOL/USDT  | 60.3600     | +0.97%       | ▲ +1.93%      | 56.6  | 22.9  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| BNB/USDT  | 461.60      | +0.39%       | ▲ +2.21%      | 60.7  | 22.9  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| XRP/USDT  | 0.78720     | -0.37%       | ▲ +1.60%      | 60.5  | 24.7  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| LINK/USDT | 7.8820      | +0.79%       | ▲ +2.09%      | 56.2  | 22.6  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| DOGE/USDT | 0.04998     | -0.34%       | ▲ +0.73%      | 58.3  | 26.7  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| TRX/USDT  | 0.28610     | +0.14%       | ▲ +0.70%      | 67.0  | 24.9  | Ustunde (Long)  | Yukselis     | Long Trendi (Aktif)                   |
+| LTC/USDT  | 42.3300     | -0.05%       | ▲ +1.12%      | 52.8  | 14.4  | Ustunde (Long)  | Yukselis     | Long Trendi (Aktif)                   |
+| PAXG/USDT | 3,622.37    | -0.30%       | ▲ +0.77%      | 57.7  | 17.2  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
 
 
 ## Acik Pozisyonlar
