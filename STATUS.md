@@ -4,39 +4,39 @@
 |-----------------------|--------------------------------------------------------------|
 | Mod / Strateji        | 5x Izole LONG + SHORT (Agresif Sanal Mod | 4h supertrend_ls) |
 | Baslangic Kasa        | 1,000.00 TRY                                                 |
-| Guncel Toplam Kasa    | 1,023.78 TRY (+23.78 TRY / +2.38%) (~19.83 USDT, kur: 51.64) |
+| Guncel Toplam Kasa    | 1,002.86 TRY (+2.86 TRY / +0.29%) (~19.44 USDT, kur: 51.60)  |
 | Serbest Nakit         | 1.83 TRY                                                     |
-| Acik Pozisyon Degeri  | 1,021.95 TRY (4 pozisyon)                                    |
-| Zirve Kasa / Anlik DD | 1,024.21 TRY / %0.04                                         |
+| Acik Pozisyon Degeri  | 1,001.03 TRY (4 pozisyon)                                    |
+| Zirve Kasa / Anlik DD | 1,024.21 TRY / %2.08                                         |
 | Gunluk Kill-Switch    | Normal                                                       |
 | Max DD Korumasi       | Normal                                                       |
-| Son Guncelleme        | 2026-12-29 18:52:53 UTC                                      |
+| Son Guncelleme        | 2026-12-30 00:43:06 UTC                                      |
 
 
 ## Piyasa Radari (4h Long & Short Sinyal Durumu)
 
 | Parite    | Anlik ($)   | 4s Degisim   | 24s Degisim   | RSI   | ADX   | EMA200          | SuperTrend   | Durum                                 |
 |-----------|-------------|--------------|---------------|-------|-------|-----------------|--------------|---------------------------------------|
-| BTC/USDT  | 47,943.67   | -0.69%       | ▼ -1.26%      | 45.1  | 22.1  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| ETH/USDT  | 1,533.74    | -0.71%       | ▼ -0.49%      | 45.5  | 17.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| SOL/USDT  | 59.1300     | -0.81%       | ▲ +0.41%      | 48.5  | 14.3  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
-| BNB/USDT  | 457.30      | -0.20%       | ▼ -0.07%      | 45.3  | 18.2  | Altinda (Short) | Dusus        | SHORT ACIK (-4.89%)                   |
-| XRP/USDT  | 0.74770     | -0.27%       | ▼ -1.68%      | 32.1  | 29.5  | Altinda (Short) | Dusus        | SHORT ACIK (+11.82%)                  |
-| LINK/USDT | 7.3920      | -1.51%       | ▼ -1.06%      | 41.3  | 17.4  | Altinda (Short) | Dusus        | SHORT ACIK (+3.99%)                   |
-| DOGE/USDT | 0.04608     | -0.09%       | ▼ -2.04%      | 32.2  | 23.3  | Altinda (Short) | Dusus        | SHORT ACIK (+8.47%)                   |
-| TRX/USDT  | 0.28670     | +0.03%       | ▲ +1.24%      | 58.3  | 19.1  | Ustunde (Long)  | Yukselis     | Long Trendi (Aktif)                   |
-| LTC/USDT  | 39.5900     | -1.15%       | ▼ -1.57%      | 39.7  | 24.5  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
-| PAXG/USDT | 3,531.43    | -0.41%       | ▼ -1.33%      | 30.4  | 20.3  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| BTC/USDT  | 48,188.29   | +0.24%       | ▼ -1.71%      | 44.0  | 20.3  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| ETH/USDT  | 1,543.34    | +0.36%       | ▼ -1.99%      | 44.3  | 16.4  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| SOL/USDT  | 59.5600     | +0.35%       | ▼ -0.93%      | 47.0  | 13.5  | Altinda (Short) | Yukselis     | SHORT Sinyaline Yakin (ST bekleniyor) |
+| BNB/USDT  | 457.80      | +0.18%       | ▼ -1.10%      | 44.0  | 17.7  | Altinda (Short) | Dusus        | SHORT ACIK (-5.49%)                   |
+| XRP/USDT  | 0.75120     | +0.12%       | ▼ -2.85%      | 33.5  | 31.0  | Altinda (Short) | Dusus        | SHORT ACIK (+9.49%)                   |
+| LINK/USDT | 7.4240      | +0.18%       | ▼ -2.15%      | 38.4  | 17.5  | Altinda (Short) | Dusus        | SHORT ACIK (+1.80%)                   |
+| DOGE/USDT | 0.04640     | +0.30%       | ▼ -2.36%      | 35.4  | 25.2  | Altinda (Short) | Dusus        | SHORT ACIK (+5.00%)                   |
+| TRX/USDT  | 0.28540     | -0.35%       | ▲ +0.28%      | 56.1  | 17.6  | Ustunde (Long)  | Yukselis     | Long Trendi (Aktif)                   |
+| LTC/USDT  | 39.4400     | +0.05%       | ▼ -1.00%      | 35.1  | 26.8  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
+| PAXG/USDT | 3,529.55    | +0.12%       | ▼ -1.52%      | 26.0  | 24.5  | Altinda (Short) | Dusus        | Short Trendi (Aktif)                  |
 
 
 ## Acik Pozisyonlar
 
-| Parite    | Yon      | Giris ($)   | Anlik ($)   | Teminat (TRY)   | Anlik PnL            | Stop-Loss   | Likidasyon   |
-|-----------|----------|-------------|-------------|-----------------|----------------------|-------------|--------------|
-| BNB/USDT  | SHORT 5x | 453.27      | 457.30      | 244.15          | -11.94 TRY (-4.89%)  | 469.38      | 534.86       |
-| XRP/USDT  | SHORT 5x | 0.76652     | 0.74770     | 243.84          | +28.83 TRY (+11.82%) | 0.78227     | 0.90449      |
-| LINK/USDT | SHORT 5x | 7.4583      | 7.3920      | 243.54          | +9.72 TRY (+3.99%)   | 7.7794      | 8.8008       |
-| DOGE/USDT | SHORT 5x | 0.04692     | 0.04608     | 243.23          | +20.59 TRY (+8.47%)  | 0.04835     | 0.05536      |
+| Parite    | Yon      | Giris ($)   | Anlik ($)   | Teminat (TRY)   | Anlik PnL           | Stop-Loss   | Likidasyon   |
+|-----------|----------|-------------|-------------|-----------------|---------------------|-------------|--------------|
+| BNB/USDT  | SHORT 5x | 453.27      | 457.80      | 244.15          | -13.41 TRY (-5.49%) | 468.61      | 534.86       |
+| XRP/USDT  | SHORT 5x | 0.76652     | 0.75120     | 243.84          | +23.14 TRY (+9.49%) | 0.77814     | 0.90449      |
+| LINK/USDT | SHORT 5x | 7.4583      | 7.4240      | 243.54          | +4.38 TRY (+1.80%)  | 7.7579      | 8.8008       |
+| DOGE/USDT | SHORT 5x | 0.04692     | 0.04640     | 243.23          | +12.17 TRY (+5.00%) | 0.04817     | 0.05536      |
 
 
 ## Kapali Islem Istatistikleri
